@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { AppShell } from '@/components/AppShell';
 import { useAuth } from '@/lib/auth-context';
+import { FOUNDING_LIFETIME_MAX_SLOTS } from '@/lib/billing/plans';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
@@ -17,6 +18,8 @@ import {
   CheckCircle2,
   XCircle,
   Loader2,
+  Shield,
+  Crown,
 } from 'lucide-react';
 
 export default function BillingPage() {
@@ -29,6 +32,8 @@ export default function BillingPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [activatingTrial, setActivatingTrial] = useState(false);
   const [showCancelModal, setShowCancelModal] = useState(false);
+  const [foundingSlots, setFoundingSlots] = useState<{ claimed: number; total: number } | null>(null);
+  const [foundingSlotsLoading, setFoundingSlotsLoading] = useState(true);
   const toast = useToast();
 
   const fetchBillingData = useCallback(async () => {
@@ -47,9 +52,27 @@ export default function BillingPage() {
     }
   }, [authBiz?.id]);
 
+  const fetchFoundingSlots = useCallback(async () => {
+    setFoundingSlotsLoading(true);
+    try {
+      const res = await fetch('/api/billing/founding-slots');
+      if (res.ok) {
+        const json = await res.json();
+        const remaining = typeof json?.remaining === 'number' ? json.remaining : FOUNDING_LIFETIME_MAX_SLOTS;
+        const claimed = Math.max(0, FOUNDING_LIFETIME_MAX_SLOTS - remaining);
+        setFoundingSlots({ claimed, total: FOUNDING_LIFETIME_MAX_SLOTS });
+      }
+    } catch (e: any) {
+      console.error('Failed to load founding slots', e);
+    } finally {
+      setFoundingSlotsLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     fetchBillingData();
-  }, [fetchBillingData]);
+    fetchFoundingSlots();
+  }, [fetchBillingData, fetchFoundingSlots]);
 
   const handleStartTrial = async () => {
     if (!authBiz?.id) return;
@@ -342,6 +365,70 @@ export default function BillingPage() {
             )}
           </CardContent>
         </Card>
+
+        {/* Founding Lifetime Slots Counter */}
+        {(usage.isLifetime || foundingSlots) && (
+          <Card className="border-purple-200 bg-purple-50/30">
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <div className="w-8 h-8 rounded-xl bg-purple-100 flex items-center justify-center">
+                    <Crown className="w-4 h-4 text-purple-700" />
+                  </div>
+                  <CardTitle className="text-purple-950">Founding Lifetime Slots</CardTitle>
+                </div>
+                <Badge variant="purple">Limited to 25</Badge>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-3 pt-0">
+              {foundingSlotsLoading ? (
+                <div className="h-12 bg-purple-100/50 rounded-xl animate-pulse" />
+              ) : foundingSlots ? (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-full bg-purple-100 flex items-center justify-center">
+                        <Shield className="w-5 h-5 text-purple-700" />
+                      </div>
+                      <div>
+                        <p className="font-bold text-purple-900">Slots Claimed</p>
+                        <p className="text-xs text-purple-700">Out of 25 total founding seats</p>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-2xl font-black text-purple-800">
+                        {foundingSlots.claimed} / {foundingSlots.total}
+                      </p>
+                      <p className="text-xs text-purple-600">
+                        {foundingSlots.total - foundingSlots.claimed} remaining
+                      </p>
+                    </div>
+                  </div>
+                  <div className="w-full h-2.5 bg-purple-100 rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-gradient-to-r from-purple-500 to-purple-600 transition-all duration-500"
+                      style={{ width: `${Math.min(100, (foundingSlots.claimed / foundingSlots.total) * 100)}%` }}
+                    />
+                  </div>
+                  <p className="text-xs text-purple-700 text-center">
+                    {foundingSlots.claimed >= foundingSlots.total
+                      ? 'All founding lifetime slots have been claimed. This offer is no longer available.'
+                      : `Hurry! Only ${foundingSlots.total - foundingSlots.claimed} founding lifetime seats remain at ₹599 one-time.`}
+                  </p>
+                </div>
+              ) : (
+                <p className="text-xs text-purple-700 text-center">Unable to load slot availability</p>
+              )}
+              {!usage.isLifetime && foundingSlots && foundingSlots.claimed < foundingSlots.total && (
+                <Link href="/pricing">
+                  <Button variant="primary" size="sm" className="w-full" rightIcon={<ArrowRight className="w-3.5 h-3.5" />}>
+                    Claim Founding Lifetime Access
+                  </Button>
+                </Link>
+              )}
+            </CardContent>
+          </Card>
+        )}
 
         {/* Feature Entitlements Guarantee */}
         <Card>
