@@ -3,6 +3,7 @@ import { SupabaseClient } from '@supabase/supabase-js';
 import { verifyWebhookSignature } from '@/lib/billing/razorpay';
 import { getPlanById, PLANS } from '@/lib/billing/plans';
 import { getWebhookSupabaseClient } from '@/lib/billing/webhook-client';
+import { sendEmailWithLogging, EmailTemplateData } from '@/lib/email';
 
 export const dynamic = 'force-dynamic';
 
@@ -336,6 +337,9 @@ export async function POST(request: Request) {
           throw new Error(`Failed to record lifetime payment transaction: [${txErr.code}] ${txErr.message}`);
         }
 
+        // Send payment success email for lifetime purchase
+        await sendPaymentSuccessEmail(supabase, businessId, 'founding_lifetime', paymentAmount, paymentId, orderId, 'lifetime_purchase');
+
         await recordWebhookCompleted(supabase, eventId, 'completed');
         return NextResponse.json({ success: true, eventId, plan: 'founding_lifetime' });
       }
@@ -439,6 +443,9 @@ export async function POST(request: Request) {
           throw new Error(`Failed to record subscription payment transaction: [${txErr.code}] ${txErr.message}`);
         }
 
+        // Send payment success email for monthly subscription
+        await sendPaymentSuccessEmail(supabase, businessId, plan.id, paymentAmount, paymentId, subId, 'monthly_subscription');
+
         await recordWebhookCompleted(supabase, eventId, 'completed');
         return NextResponse.json({ success: true, eventId, plan: plan.id });
       }
@@ -512,6 +519,9 @@ export async function POST(request: Request) {
         if (failErr) {
           throw new Error(`Failed to record failed payment transaction: [${failErr.code}] ${failErr.message}`);
         }
+
+        // Send payment failed email
+        await sendPaymentFailedEmail(supabase, businessId, notes.planId || 'unknown', paymentEntity.amount || 0);
       }
       await recordWebhookCompleted(supabase, eventId, 'completed');
       return NextResponse.json({ success: true, eventId });
@@ -563,5 +573,121 @@ async function recordWebhookCompleted(supabase: SupabaseClient, eventId: string,
 
   if (completeErr) {
     throw new Error(`Failed to update webhook event status: [${completeErr.code}] ${completeErr.message}`);
+  }
+}
+
+function getSiteUrl(): string {
+  return (process.env.NEXT_PUBLIC_SITE_URL || 'https://renewaldesk.chronyx.in').replace(/\/$/, '');
+}
+
+async function resolveOwnerEmailAndBusinessName(
+  supabase: SupabaseClient,
+  businessId: string
+): Promise<{ ownerEmail: string | null; businessName: string }> {
+  const [{ data: membership }, { data: business }] = await Promise.all([
+    supabase
+      .from('business_members')
+      .select('user_id')
+      .eq('business_id', businessId)
+      .eq('role', 'owner')
+      .limit(1)
+      .maybeSingle(),
+    supabase
+      .from('businesses')
+      .select('name, email')
+      .eq('id', businessId)
+      .maybeSingle(),
+  ]);
+
+  let ownerEmail: string | null = business?.email || null;
+  if (membership?.user_id) {
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('email')
+      .eq('id', membership.user_id)
+      .maybeSingle();
+    if (profile?.email) ownerEmail = profile.email;
+  }
+
+  return {
+    ownerEmail,
+    businessName: business?.name || 'Your Business',
+  };
+}
+
+/**
+ * Send payment success email to business owner (idempotent via paymentId dedupeKey)
+ */
+async function sendPaymentSuccessEmail(
+  supabase: SupabaseClient,
+  businessId: string,
+  planId: string,
+  amountPaise: number,
+  paymentId: string,
+  _orderOrSubId: string,
+  _billingType: 'lifetime_purchase' | 'monthly_subscription'
+) {
+  try {
+    const { ownerEmail, businessName } = await resolveOwnerEmailAndBusinessName(supabase, businessId);
+    if (!ownerEmail) {
+      console.warn('No owner email found for business:', businessId);
+      return;
+    }
+
+    const siteUrl = getSiteUrl();
+    const plan = getPlanById(planId);
+    const planName = plan?.name || planId;
+
+    const emailData: EmailTemplateData = {
+      businessName,
+      planName,
+      amount: amountPaise / 100,
+      invoiceUrl: `${siteUrl}/api/invoice/${encodeURIComponent(paymentId)}?format=pdf`,
+      loginUrl: `${siteUrl}/billing`,
+    };
+
+    await sendEmailWithLogging(businessId, 'paymentSuccess', ownerEmail, emailData, {
+      dedupeKey: `webhook:paymentSuccess:${paymentId}`,
+    });
+  } catch (err) {
+    console.error('Failed to send payment success email:', err);
+    // Don't throw - email failure shouldn't fail the webhook
+  }
+}
+
+/**
+ * Send payment failed email to business owner
+ */
+async function sendPaymentFailedEmail(
+  supabase: SupabaseClient,
+  businessId: string,
+  planId: string,
+  amountPaise: number
+) {
+  try {
+    const { ownerEmail, businessName } = await resolveOwnerEmailAndBusinessName(supabase, businessId);
+    if (!ownerEmail) {
+      console.warn('No owner email found for business:', businessId);
+      return;
+    }
+
+    const siteUrl = getSiteUrl();
+    const plan = getPlanById(planId);
+    const planName = plan?.name || planId;
+
+    const emailData: EmailTemplateData = {
+      businessName,
+      planName,
+      amount: amountPaise / 100,
+      loginUrl: `${siteUrl}/billing`,
+    };
+
+    const today = new Date().toISOString().split('T')[0];
+    await sendEmailWithLogging(businessId, 'paymentFailed', ownerEmail, emailData, {
+      dedupeKey: `webhook:paymentFailed:${businessId}:${planId}:${today}`,
+    });
+  } catch (err) {
+    console.error('Failed to send payment failed email:', err);
+    // Don't throw - email failure shouldn't fail the webhook
   }
 }
