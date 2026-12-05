@@ -51,6 +51,7 @@ const ALL_14_TABLES = [
   'payment_transactions',
   'webhook_events',
   'profiles',
+  'email_logs',
 ];
 
 async function runSecurityTests() {
@@ -157,6 +158,11 @@ async function runSecurityTests() {
     'RAZORPAY_KEY_SECRET',
     'RAZORPAY_WEBHOOK_SECRET',
     'UPSTASH_REDIS_REST_TOKEN',
+    'CRON_SECRET',
+    'RESEND_API_KEY',
+    'SENDGRID_API_KEY',
+    'SMTP_PASS',
+    'GOOGLE_CLIENT_SECRET',
   ];
 
   // Whitelisted server-only files
@@ -165,6 +171,8 @@ async function runSecurityTests() {
     path.normalize('lib/billing/razorpay.ts'),
     path.normalize('lib/billing/webhook-client.ts'),
     path.normalize('lib/rate-limiter.ts'),
+    path.normalize('lib/email/send.ts'),
+    path.normalize('lib/cron/auth.ts'),
   ]);
 
   function scanDirForSecrets(dir: string) {
