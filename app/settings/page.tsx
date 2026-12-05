@@ -40,10 +40,28 @@ import {
   CheckCircle2,
   AlertTriangle,
   Trash2,
+  Users,
+  UserPlus,
+  UserX,
+  UserCheck,
+  Mail,
+  Send,
+  Shield,
+  Activity,
+  Clock,
+  MoreHorizontal,
+  Edit3,
+  Search,
+  Filter,
+  ChevronDown,
+  ChevronUp,
+  Download,
+  FileText,
+  Eye,
 } from 'lucide-react';
 import { BUSINESS_TYPE_OPTIONS, getCanonicalCategoryLabel } from '@/lib/catalog-presets';
 
-type SettingsTab = 'PROFILE' | 'SERVICES' | 'TEMPLATES' | 'BILLING' | 'HELP';
+type SettingsTab = 'PROFILE' | 'SERVICES' | 'TEMPLATES' | 'BILLING' | 'TEAM' | 'ACTIVITY' | 'HELP';
 
 export default function SettingsPage() {
   const {
@@ -72,6 +90,7 @@ export default function SettingsPage() {
   // Form State
   const [name, setName] = useState(business.name);
   const [phone, setPhone] = useState(business.phone);
+  const [email, setEmail] = useState(business.email || '');
   const [city, setCity] = useState(business.city);
   const [industry, setIndustry] = useState(() => getCanonicalCategoryLabel(business.industry));
   const [interval, setInterval] = useState(business.defaultIntervalMonths);
@@ -79,15 +98,116 @@ export default function SettingsPage() {
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
+  // Team Management State
+  const [teamMembers, setTeamMembers] = useState<Array<{
+    id: string;
+    user_id: string;
+    email: string;
+    full_name: string | null;
+    role: 'owner' | 'manager' | 'staff';
+    created_at: string;
+  }>>([]);
+  const [callerRole, setCallerRole] = useState<'owner' | 'manager' | 'staff' | null>(null);
+  const [isLoadingTeam, setIsLoadingTeam] = useState(false);
+  const [inviteEmail, setInviteEmail] = useState('');
+  const [inviteRole, setInviteRole] = useState<'manager' | 'staff'>('staff');
+  const [isInviting, setIsInviting] = useState(false);
+  const [inviteError, setInviteError] = useState<string | null>(null);
+  const [inviteSuccess, setInviteSuccess] = useState(false);
+
+  // Activity Log State
+  const [activities, setActivities] = useState<Array<{
+    id: string;
+    action_type: string;
+    description: string;
+    created_at: string;
+    user_email: string | null;
+    customer_name: string | null;
+  }>>([]);
+  const [isLoadingActivity, setIsLoadingActivity] = useState(false);
+  const [activityPage, setActivityPage] = useState(1);
+  const [activityFilter, setActivityFilter] = useState<string>('all');
+  const [activitySearch, setActivitySearch] = useState('');
+  const ACTIVITY_PAGE_SIZE = 25;
+
   React.useEffect(() => {
     if (business.name) {
       setName(business.name);
       setPhone(business.phone);
+      setEmail(business.email || '');
       setCity(business.city);
       setIndustry(getCanonicalCategoryLabel(business.industry));
       setInterval(business.defaultIntervalMonths);
     }
   }, [business]);
+
+  // Fetch Team Members via secured server API route
+  const fetchTeamMembers = React.useCallback(async () => {
+    if (!isConfigured || !business?.id) return;
+    setIsLoadingTeam(true);
+    try {
+      const res = await fetch(`/api/team?businessId=${encodeURIComponent(business.id)}`);
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json.error || 'Failed to load team members');
+      }
+      setTeamMembers(json.members || []);
+      setCallerRole(json.callerRole || null);
+    } catch (err: any) {
+      console.error('Failed to fetch team members:', err);
+      toast.error('Failed to load team members');
+    } finally {
+      setIsLoadingTeam(false);
+    }
+  }, [business?.id, isConfigured, toast]);
+
+  // Fetch Activity Log via secured server API route
+  const fetchActivities = React.useCallback(
+    async (page = 1, filterOverride?: string, searchOverride?: string) => {
+      if (!isConfigured || !business?.id) return;
+      setIsLoadingActivity(true);
+      try {
+        const params = new URLSearchParams({
+          businessId: business.id,
+          actionType: filterOverride ?? activityFilter,
+          search: (searchOverride ?? activitySearch).trim(),
+          page: String(page),
+        });
+        const res = await fetch(`/api/activities?${params.toString()}`);
+        const json = await res.json();
+        if (!res.ok) {
+          throw new Error(json.error || 'Failed to load activity log');
+        }
+        const acts = json.activities || [];
+        if (page === 1) {
+          setActivities(acts);
+        } else {
+          setActivities((prev) => [...prev, ...acts]);
+        }
+      } catch (err: any) {
+        console.error('Failed to fetch activities:', err);
+        toast.error('Failed to load activity log');
+      } finally {
+        setIsLoadingActivity(false);
+      }
+    },
+    [business?.id, isConfigured, activityFilter, activitySearch, toast]
+  );
+
+  // Load team members when business changes
+  React.useEffect(() => {
+    if (business?.id && isConfigured) {
+      fetchTeamMembers();
+    }
+  }, [business?.id, isConfigured, fetchTeamMembers]);
+
+  // Load activities when Activity tab is activated
+  React.useEffect(() => {
+    if (activeTab === 'ACTIVITY' && business?.id && isConfigured) {
+      setActivityPage(1);
+      fetchActivities(1);
+    }
+  }, [activeTab, business?.id, isConfigured, fetchActivities]);
 
   const isDev = process.env.NODE_ENV === 'development';
   const isCloudLoading = isConfigured && (isAuthLoading || !isLoaded);
@@ -116,6 +236,7 @@ export default function SettingsPage() {
         ...business,
         name,
         phone,
+        email,
         city,
         industry: canonicalIndustry,
         defaultIntervalMonths: Number(interval),
@@ -175,11 +296,159 @@ export default function SettingsPage() {
     }
   };
 
+  // Team Management Handlers (server-enforced owner authorization)
+  const handleInviteMember = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!inviteEmail.trim() || !business?.id) return;
+    setIsInviting(true);
+    setInviteError(null);
+    setInviteSuccess(false);
+    try {
+      const res = await fetch('/api/team/invite', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          businessId: business.id,
+          email: inviteEmail.trim(),
+          role: inviteRole,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json.error || 'Failed to send invitation');
+      }
+
+      setInviteSuccess(true);
+      setInviteEmail('');
+      toast.success(`Invitation sent to ${inviteEmail.trim()} as ${inviteRole}`);
+      fetchTeamMembers();
+    } catch (err: any) {
+      console.error('Failed to invite member:', err);
+      setInviteError(err.message || 'Failed to send invitation');
+      toast.error(err.message || 'Failed to send invitation');
+    } finally {
+      setIsInviting(false);
+    }
+  };
+
+  const handleChangeRole = async (memberId: string, newRole: 'owner' | 'manager' | 'staff') => {
+    if (!business?.id) return;
+    try {
+      const res = await fetch(`/api/team/${encodeURIComponent(memberId)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          businessId: business.id,
+          role: newRole,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json.error || 'Failed to update role');
+      }
+      toast.success('Role updated successfully');
+      fetchTeamMembers();
+    } catch (err: any) {
+      console.error('Failed to change role:', err);
+      toast.error(err.message || 'Failed to update role');
+    }
+  };
+
+  const handleRemoveMember = async (memberId: string, memberEmail: string) => {
+    if (!business?.id) return;
+    if (!confirm(`Remove ${memberEmail || 'this member'} from this workspace? This cannot be undone.`)) return;
+    try {
+      const res = await fetch(`/api/team/${encodeURIComponent(memberId)}`, {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ businessId: business.id }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json.error || 'Failed to remove member');
+      }
+      toast.success(`${memberEmail || 'Member'} removed from workspace`);
+      fetchTeamMembers();
+    } catch (err: any) {
+      console.error('Failed to remove member:', err);
+      toast.error(err.message || 'Failed to remove member');
+    }
+  };
+
+  // Activity Log Handlers
+  const handleLoadMoreActivities = () => {
+    const nextPage = activityPage + 1;
+    setActivityPage(nextPage);
+    fetchActivities(nextPage);
+  };
+
+  const handleActivityFilterChange = (filter: string) => {
+    setActivityFilter(filter);
+    setActivityPage(1);
+    fetchActivities(1, filter, activitySearch);
+  };
+
+  const handleActivitySearch = (search: string) => {
+    setActivitySearch(search);
+    setActivityPage(1);
+    fetchActivities(1, activityFilter, search);
+  };
+
+  const getRoleBadgeVariant = (role: string) => {
+    switch (role) {
+      case 'owner': return 'purple';
+      case 'manager': return 'primary';
+      case 'staff': return 'neutral';
+      default: return 'neutral';
+    }
+  };
+
+  const getActionTypeLabel = (type: string) => {
+    const labels: Record<string, string> = {
+      CUSTOMER_CREATED: 'Customer Added',
+      CUSTOMER_UPDATED: 'Customer Updated',
+      CUSTOMER_ARCHIVED: 'Customer Archived',
+      CUSTOMER_REACTIVATED: 'Customer Reactivated',
+      CUSTOMER_DELETED: 'Customer Deleted',
+      SERVICE_COMPLETED: 'Service Completed',
+      SERVICE_SCHEDULED: 'Service Scheduled',
+      REMINDER_SENT: 'Reminder Sent',
+      REMINDER_BOOKED: 'Appointment Booked',
+      TEMPLATE_CREATED: 'Template Created',
+      TEMPLATE_UPDATED: 'Template Updated',
+      TEMPLATE_DELETED: 'Template Deleted',
+      SETTINGS_UPDATED: 'Settings Updated',
+      MEMBER_INVITED: 'Member Invited',
+      MEMBER_ROLE_CHANGED: 'Role Changed',
+      MEMBER_REMOVED: 'Member Removed',
+      CSV_IMPORTED: 'CSV Imported',
+      SUBSCRIPTION_STARTED: 'Subscription Started',
+      SUBSCRIPTION_CANCELLED: 'Subscription Cancelled',
+      PAYMENT_RECEIVED: 'Payment Received',
+      WORKSPACE_DELETED: 'Workspace Deleted',
+    };
+    return labels[type] || type.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, (l) => l.toUpperCase());
+  };
+
+  const formatActivityDate = (dateStr: string) => {
+    const date = new Date(dateStr);
+    return date.toLocaleString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    });
+  };
+
   const tabs: TabItem[] = [
     { id: 'PROFILE', label: 'Shop Profile', icon: Building2 },
     { id: 'SERVICES', label: 'Services', count: catalog.length, icon: Wrench },
     { id: 'TEMPLATES', label: 'Templates', icon: MessageSquare },
     { id: 'BILLING', label: 'Billing', icon: CreditCard },
+    { id: 'TEAM', label: 'Team', icon: Users },
+    { id: 'ACTIVITY', label: 'Activity Log', icon: Activity },
     { id: 'HELP', label: 'Help & Tutorial', icon: HelpCircle },
   ];
 
@@ -228,6 +497,15 @@ export default function SettingsPage() {
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="e.g. 9846011222"
                 helperText="Indian 10-digit number for customer replies."
+              />
+
+              <Input
+                label="Business Email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="e.g. info@yourbusiness.com"
+                helperText="Used for invoices and email notifications."
               />
 
               <Input
@@ -483,7 +761,341 @@ export default function SettingsPage() {
         )}
 
         {/* ============================================================== */}
-        {/* TAB 5: HELP & TOUR */}
+        {/* TAB 5: TEAM MANAGEMENT */}
+        {/* ============================================================== */}
+        {activeTab === 'TEAM' && (
+          <div className="space-y-4">
+            <Card>
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <CardTitle>Team Members</CardTitle>
+                    <CardDescription>
+                      Invite colleagues to collaborate on customer renewals. Assign roles to control access.
+                    </CardDescription>
+                  </div>
+                  <Badge variant="purple">{teamMembers.length} Members</Badge>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {/* Invite Member Form (Owners only) */}
+                {callerRole === 'owner' ? (
+                <div className="p-4 bg-blue-50/50 rounded-xl border border-blue-100">
+                  <h4 className="font-bold text-sm text-blue-900 mb-3 flex items-center gap-2">
+                    <UserPlus className="w-4 h-4" />
+                    Invite New Team Member
+                  </h4>
+                  <form onSubmit={handleInviteMember} className="space-y-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div>
+                        <label className="block text-xs font-semibold text-gray-700 mb-1">Email Address</label>
+                        <Input
+                          type="email"
+                          required
+                          value={inviteEmail}
+                          onChange={(e) => setInviteEmail(e.target.value)}
+                          placeholder="colleague@company.com"
+                          disabled={isInviting}
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-gray-700 mb-1">Role</label>
+                        <Select
+                          value={inviteRole}
+                          onChange={(e) => setInviteRole(e.target.value as 'manager' | 'staff')}
+                          disabled={isInviting}
+                        >
+                          <option value="staff">Staff (View & Update Customers)</option>
+                          <option value="manager">Manager (Full Operations Access)</option>
+                        </Select>
+                      </div>
+                      <div className="flex items-end">
+                        <Button
+                          type="submit"
+                          variant="primary"
+                          size="sm"
+                          isLoading={isInviting}
+                          leftIcon={<Send className="w-3.5 h-3.5" />}
+                          className="w-full"
+                        >
+                          {isInviting ? 'Sending...' : 'Send Invitation'}
+                        </Button>
+                      </div>
+                    </div>
+                    {inviteError && (
+                      <div className="p-2 rounded-lg bg-red-50 text-red-700 text-xs flex items-center gap-1.5">
+                        <AlertCircle className="w-3.5 h-3.5 text-red-600 shrink-0" />
+                        <span>{inviteError}</span>
+                      </div>
+                    )}
+                    {inviteSuccess && (
+                      <div className="p-2 rounded-lg bg-emerald-50 text-emerald-700 text-xs flex items-center gap-1.5">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                        <span>Invitation sent successfully! Check the recipient&apos;s email.</span>
+                      </div>
+                    )}
+                  </form>
+                </div>
+                ) : (
+                  <div className="p-3 bg-gray-50 rounded-xl border border-gray-200 text-xs text-gray-600 flex items-center gap-2">
+                    <Shield className="w-4 h-4 text-gray-500 shrink-0" />
+                    <span>Only workspace owners can invite, remove, or change roles for team members.</span>
+                  </div>
+                )}
+
+                {/* Role Legend */}
+                <div className="flex flex-wrap gap-2 text-xs">
+                  <Badge variant="purple"><span className="flex items-center gap-1"><Shield className="w-3 h-3"/> Owner</span></Badge>
+                  <Badge variant="primary"><span className="flex items-center gap-1"><ShieldCheck className="w-3 h-3"/> Manager</span></Badge>
+                  <Badge variant="neutral"><span className="flex items-center gap-1"><UserCheck className="w-3 h-3"/> Staff</span></Badge>
+                </div>
+
+                {/* Members List */}
+                <div className="space-y-2">
+                  {isLoadingTeam ? (
+                    <div className="space-y-2">
+                      {[1, 2, 3].map((i) => (
+                        <div key={i} className="h-14 bg-gray-100 rounded-xl animate-pulse" />
+                      ))}
+                    </div>
+                  ) : teamMembers.length === 0 ? (
+                    <div className="text-center py-8 text-gray-500 text-sm">
+                      <Users className="w-8 h-8 mx-auto mb-2 text-gray-300" />
+                      <p>No team members yet. Invite your first colleague above.</p>
+                    </div>
+                  ) : (
+                    teamMembers.map((member) => (
+                      <div
+                        key={member.id}
+                        className="flex items-center justify-between p-3 bg-white rounded-xl border border-gray-100 hover:border-gray-200 transition-colors"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="w-9 h-9 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0">
+                            <span className="text-sm font-bold text-blue-700">
+                              {(member.full_name?.[0] || member.email?.[0] || 'U').toUpperCase()}
+                            </span>
+                          </div>
+                          <div className="min-w-0">
+                            <p className="font-semibold text-gray-900 truncate">
+                              {member.full_name || 'Unnamed User'}
+                            </p>
+                            <p className="text-xs text-gray-500 truncate">{member.email || 'Team member'}</p>
+                            <p className="text-[11px] text-gray-400">
+                              Added: {new Date(member.created_at).toLocaleDateString('en-IN')}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <Badge variant={getRoleBadgeVariant(member.role)} className="text-[10px]">
+                            {member.role.charAt(0).toUpperCase() + member.role.slice(1)}
+                          </Badge>
+                          {callerRole === 'owner' && member.role !== 'owner' && member.user_id !== user?.id && (
+                            <div className="relative">
+                              <Select
+                                value={member.role}
+                                onChange={(e) => handleChangeRole(member.id, e.target.value as 'manager' | 'staff')}
+                                className="w-auto min-w-[120px] text-xs"
+                              >
+                                <option value="staff">Staff</option>
+                                <option value="manager">Manager</option>
+                              </Select>
+                            </div>
+                          )}
+                          {callerRole === 'owner' && member.role !== 'owner' && member.user_id !== user?.id && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleRemoveMember(member.id, member.email)}
+                              className="text-red-600 hover:bg-red-50"
+                              aria-label={`Remove ${member.email || 'member'}`}
+                            >
+                              <UserX className="w-3.5 h-3.5" />
+                            </Button>
+                          )}
+                          {member.user_id === user?.id && (
+                            <Badge variant="neutral" className="text-[10px]">You</Badge>
+                          )}
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                {/* Role Permissions Info */}
+                <div className="pt-4 border-t border-gray-100">
+                  <h5 className="font-semibold text-xs text-gray-700 mb-2">Role Permissions</h5>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-[11px] text-gray-600">
+                    <div className="p-3 bg-purple-50/50 rounded-xl border border-purple-100">
+                      <p className="font-bold text-purple-900 mb-1">Owner</p>
+                      <ul className="space-y-0.5 list-disc list-inside">
+                        <li>Full workspace access</li>
+                        <li>Invite/remove members</li>
+                        <li>Change member roles</li>
+                        <li>Manage billing & subscription</li>
+                        <li>Delete workspace (DPDP)</li>
+                      </ul>
+                    </div>
+                    <div className="p-3 bg-blue-50/50 rounded-xl border border-blue-100">
+                      <p className="font-bold text-blue-900 mb-1">Manager</p>
+                      <ul className="space-y-0.5 list-disc list-inside">
+                        <li>Full customer & service access</li>
+                        <li>Manage templates & settings</li>
+                        <li>View billing & analytics</li>
+                        <li>Cannot invite or remove members</li>
+                        <li>Cannot delete workspace</li>
+                      </ul>
+                    </div>
+                    <div className="p-3 bg-gray-50/50 rounded-xl border border-gray-100">
+                      <p className="font-bold text-gray-900 mb-1">Staff</p>
+                      <ul className="space-y-0.5 list-disc list-inside">
+                        <li>View & update customers</li>
+                        <li>Send WhatsApp reminders</li>
+                        <li>Mark services complete</li>
+                        <li>View assigned schedules</li>
+                        <li>Cannot invite members</li>
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
+        {/* ============================================================== */}
+        {/* TAB 6: ACTIVITY LOG */}
+        {/* ============================================================== */}
+        {activeTab === 'ACTIVITY' && (
+          <div className="space-y-4">
+            <Card>
+              <CardHeader>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <CardTitle>Activity Log</CardTitle>
+                    <CardDescription>
+                      Complete audit trail of all workspace actions for compliance and troubleshooting.
+                    </CardDescription>
+                  </div>
+                  <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+                    <div className="relative flex-1">
+                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
+                      <Input
+                        type="text"
+                        placeholder="Search activities..."
+                        value={activitySearch}
+                        onChange={(e) => handleActivitySearch(e.target.value)}
+                        className="pl-9 text-xs"
+                      />
+                    </div>
+                    <Select
+                      value={activityFilter}
+                      onChange={(e) => handleActivityFilterChange(e.target.value)}
+                      className="w-full sm:w-40 text-xs"
+                    >
+                      <option value="all">All Actions</option>
+                      <option value="CUSTOMER_CREATED">Customer Added</option>
+                      <option value="CUSTOMER_UPDATED">Customer Updated</option>
+                      <option value="CUSTOMER_ARCHIVED">Customer Archived</option>
+                      <option value="CUSTOMER_REACTIVATED">Customer Reactivated</option>
+                      <option value="CUSTOMER_DELETED">Customer Deleted</option>
+                      <option value="SERVICE_COMPLETED">Service Completed</option>
+                      <option value="REMINDER_SENT">Reminder Sent</option>
+                      <option value="REMINDER_BOOKED">Appointment Booked</option>
+                      <option value="TEMPLATE_CREATED">Template Created</option>
+                      <option value="TEMPLATE_UPDATED">Template Updated</option>
+                      <option value="TEMPLATE_DELETED">Template Deleted</option>
+                      <option value="MEMBER_INVITED">Member Invited</option>
+                      <option value="MEMBER_ROLE_CHANGED">Role Changed</option>
+                      <option value="MEMBER_REMOVED">Member Removed</option>
+                      <option value="CSV_IMPORTED">CSV Imported</option>
+                      <option value="SUBSCRIPTION_STARTED">Subscription Started</option>
+                      <option value="SUBSCRIPTION_CANCELLED">Subscription Cancelled</option>
+                      <option value="PAYMENT_RECEIVED">Payment Received</option>
+                      <option value="SETTINGS_UPDATED">Settings Updated</option>
+                      <option value="WORKSPACE_DELETED">Workspace Deleted</option>
+                    </Select>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {isLoadingActivity && activities.length === 0 ? (
+                  <div className="space-y-2">
+                    {[1, 2, 3, 4, 5].map((i) => (
+                      <div key={i} className="h-16 bg-gray-100 rounded-xl animate-pulse" />
+                    ))}
+                  </div>
+                ) : activities.length === 0 ? (
+                  <div className="text-center py-12 text-gray-500">
+                    <Activity className="w-10 h-10 mx-auto mb-3 text-gray-300" />
+                    <p className="text-sm">No activities found</p>
+                    <p className="text-xs mt-1">Workspace actions will appear here automatically</p>
+                  </div>
+                ) : (
+                  <>
+                    <div className="space-y-2 divide-y divide-gray-50">
+                      {activities.map((activity) => (
+                        <div
+                          key={activity.id}
+                          className="p-3 hover:bg-gray-50/50 rounded-lg transition-colors"
+                        >
+                          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                            <div className="flex items-center gap-3 flex-1 min-w-0">
+                              <div className="w-8 h-8 rounded-full bg-blue-50 flex items-center justify-center flex-shrink-0">
+                                <Activity className="w-4 h-4 text-blue-600" />
+                              </div>
+                              <div className="min-w-0">
+                                <p className="font-semibold text-gray-900 text-sm">
+                                  {getActionTypeLabel(activity.action_type)}
+                                </p>
+                                <p className="text-xs text-gray-600 truncate">{activity.description}</p>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-3 shrink-0 text-xs text-gray-500">
+                              {activity.customer_name && (
+                                <span className="flex items-center gap-1 px-2 py-0.5 bg-blue-50 text-blue-700 rounded-full">
+                                  <Users className="w-3 h-3" />
+                                  {activity.customer_name}
+                                </span>
+                              )}
+                              {activity.user_email && (
+                                <span className="flex items-center gap-1 px-2 py-0.5 bg-purple-50 text-purple-700 rounded-full">
+                                  <Mail className="w-3 h-3" />
+                                  {activity.user_email}
+                                </span>
+                              )}
+                              <span className="whitespace-nowrap">
+                                {formatActivityDate(activity.created_at)}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Load More */}
+                    {activities.length >= ACTIVITY_PAGE_SIZE && (
+                      <div className="pt-4 border-t border-gray-100">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={handleLoadMoreActivities}
+                          disabled={isLoadingActivity}
+                          className="w-full"
+                          leftIcon={isLoadingActivity ? undefined : <ChevronDown className="w-3.5 h-3.5" />}
+                        >
+                          {isLoadingActivity ? 'Loading...' : `Load More (${activities.length} shown)`}
+                        </Button>
+                      </div>
+                    )}
+                  </>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
+        {/* ============================================================== */}
+        {/* TAB 7: HELP & TOUR */}
         {/* ============================================================== */}
         {activeTab === 'HELP' && (
           <div className="space-y-4">
