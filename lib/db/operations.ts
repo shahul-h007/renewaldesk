@@ -98,6 +98,7 @@ export async function fetchBusinessData(businessId: string) {
   const business: BusinessProfile = {
     name: dbBiz?.name || 'My Service Business',
     phone: dbBiz?.phone || '',
+    email: dbBiz?.email || '',
     industry: getCanonicalCategoryLabel(dbBiz?.business_type),
     city: dbBiz?.address || 'Kochi',
     currency: dbBiz?.currency || '₹',
@@ -1038,6 +1039,7 @@ export async function updateBusinessInDb(businessId: string, biz: BusinessProfil
     .update({
       name: biz.name.trim(),
       phone: biz.phone?.trim() || null,
+      email: biz.email?.trim() || null,
       business_type: canonicalCategory,
       address: biz.city,
       currency: biz.currency,

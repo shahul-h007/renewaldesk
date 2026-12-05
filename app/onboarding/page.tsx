@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { createClient } from '@/lib/supabase/client';
 import { BrandLogo } from '@/components/BrandLogo';
-import { RotateCw, Building2, Phone, MapPin, Wrench, ArrowRight, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { RotateCw, Building2, Phone, MapPin, Wrench, ArrowRight, AlertCircle, CheckCircle2, Mail } from 'lucide-react';
 import { BUSINESS_TYPE_OPTIONS, getPresetsForCategory, getInitialTemplatesForCategory } from '@/lib/catalog-presets';
 
 const BUSINESS_TYPES = BUSINESS_TYPE_OPTIONS;
@@ -17,6 +17,7 @@ export default function OnboardingPage() {
   const [businessName, setBusinessName] = useState('');
   const [businessType, setBusinessType] = useState<string>(BUSINESS_TYPES[0]);
   const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
   const [city, setCity] = useState('Kochi');
   const [timezone] = useState('Asia/Kolkata');
   const [currency] = useState('₹');
@@ -72,15 +73,32 @@ export default function OnboardingPage() {
           return;
         }
 
-        // Invoke atomic onboarding function
-        const { data, error } = await supabase.rpc('create_business_and_owner', {
+        // Invoke atomic onboarding function (gracefully fallback to 6-arg RPC if 20261205 migration is pending)
+        const baseArgs = {
           p_name: trimmedName,
           p_business_type: businessType,
           p_phone: phone.trim(),
           p_city: city.trim(),
           p_timezone: timezone,
           p_currency: currency,
+        };
+
+        let { data, error } = await supabase.rpc('create_business_and_owner', {
+          ...baseArgs,
+          p_email: email.trim() || '',
         });
+
+        if (error && (error.code === 'PGRST202' || error.message?.includes('p_email') || error.message?.includes('create_business_and_owner'))) {
+          const fallbackRes = await supabase.rpc('create_business_and_owner', baseArgs);
+          data = fallbackRes.data;
+          error = fallbackRes.error;
+          if (!error && data?.id && email.trim()) {
+            await supabase
+              .from('businesses')
+              .update({ email: email.trim() })
+              .eq('id', data.id);
+          }
+        }
 
         if (error) {
           throw error;
@@ -109,6 +127,7 @@ export default function OnboardingPage() {
           name: trimmedName,
           business_type: businessType,
           phone: phone.trim() || '+91 98460 11223',
+          email: email.trim() || '',
           city: city.trim() || 'Kochi',
           currency,
           timezone,
@@ -222,7 +241,7 @@ export default function OnboardingPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {/* Phone */}
               <div>
                 <label className="block font-semibold text-gray-700 uppercase tracking-wider mb-1">
@@ -237,6 +256,25 @@ export default function OnboardingPage() {
                     placeholder="e.g. +91 98460 11223"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
+                    className="w-full pl-9 pr-3 py-2 text-xs border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                  />
+                </div>
+              </div>
+
+              {/* Email */}
+              <div>
+                <label className="block font-semibold text-gray-700 uppercase tracking-wider mb-1">
+                  Business Email
+                </label>
+                <div className="relative">
+                  <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-400">
+                    <Mail className="w-4 h-4" />
+                  </span>
+                  <input
+                    type="email"
+                    placeholder="e.g. info@yourbusiness.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
                     className="w-full pl-9 pr-3 py-2 text-xs border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
                   />
                 </div>

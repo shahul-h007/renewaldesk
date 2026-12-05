@@ -98,6 +98,7 @@ export interface BusinessProfile {
   id?: string;
   name: string;
   phone: string;
+  email?: string;
   industry: string;
   city: string;
   currency: string;
