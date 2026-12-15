@@ -1,0 +1,244 @@
+'use client';
+
+import { useRef, useState } from 'react';
+import Link from 'next/link';
+import Image from 'next/image';
+import { ArrowRight, Check, ChevronDown, Menu, X, Play, Rotate3D, RotateCcw, CalendarDays, MessageCircle, CircleCheck, Calculator } from 'lucide-react';
+import { FREE_TRIAL_DURATION_DAYS, FREE_TRIAL_MAX_CUSTOMERS, PLANS_LIST, PLANS } from '@/lib/billing/plans';
+import { formatINR } from '@/lib/format';
+import s from './landing.module.css';
+
+const services = [
+  { name: 'AC service', customer: 'Faisal', service: 'AC cleaning', business: 'Kochi Chill AC Care', cycle: 6, next: '24 December', value: 1200 },
+  { name: 'Water purifiers', customer: 'Priya', service: 'filter replacement', business: 'Clear Water Care', cycle: 3, next: '24 September', value: 850 },
+  { name: 'Vehicle service', customer: 'Arjun', service: 'car service', business: 'Metro Auto Works', cycle: 6, next: '24 December', value: 2500 },
+  { name: 'Pest control', customer: 'Maya', service: 'pest treatment', business: 'Home Pest Care', cycle: 3, next: '24 September', value: 1500 },
+];
+
+const navigation = [
+  ['How it works', '#how-it-works'], ['Revenue calculator', '#roi-calculator'], ['Pricing', '#pricing'],
+];
+
+function Logo() {
+  return <Link href="/" className={s.logo}>
+    <Image src="/brand/renewaldesk-icon.png" width={42} height={42} alt="" priority />RenewalDesk
+  </Link>;
+}
+
+function Header() {
+  const [open, setOpen] = useState(false);
+  return <header className={s.header} onKeyDown={e => { if (e.key === 'Escape') setOpen(false); }}>
+    <Logo />
+    <nav className={open ? s.open : ''} id="landing-nav" aria-label="Main navigation">
+      {navigation.map(([label, url]) => <a onClick={() => setOpen(false)} key={url} href={url}>{label}</a>)}
+      <Link className={s.mobileLogin} href="/login">Log in</Link>
+    </nav>
+    <div className={s.account}>
+      <Link href="/login" className={s.login}>Log in</Link>
+      <Link href="/signup" className={s.dark}>Start free</Link>
+      <button className={s.toggle} aria-label={open ? 'Close menu' : 'Open menu'} aria-controls="landing-nav" aria-expanded={open} onClick={() => setOpen(!open)}>
+        {open ? <X/> : <Menu/>}
+      </button>
+    </div>
+  </header>;
+}
+
+const frameUrl = (frame: number) => '/desk/desk' + frame + '.webp';
+function Calendar({ show }: { show: (step: number) => void }) {
+  const [frame, setFrame] = useState(0);
+  const drag = useRef<{ start: number; initial: number } | null>(null);
+  const frames = useRef<HTMLImageElement[]>([]);
+  function preload() {
+    if (frames.current.length) return;
+    for (const i of [1,-1,2,-2,3,-3,4,-4,5,6,7,8,9,10]) {
+      const image = new window.Image();
+      image.src = frameUrl(i);
+      frames.current.push(image);
+    }
+  }
+  function turn(n: number) { setFrame(Math.min(10, Math.max(-4, n))); }
+  return <div className={s.scene}>
+    <div className={s.calendar} tabIndex={0} role="slider" aria-label="Rotate the desk calendar" aria-valuemin={-4} aria-valuemax={10} aria-valuenow={frame} aria-valuetext={Math.abs(frame * 7) + ' degrees ' + (frame < 0 ? 'left' : 'right')}
+      onPointerDown={e => {
+        preload();
+        e.currentTarget.setPointerCapture(e.pointerId);
+        drag.current = { start: e.clientX, initial: frame };
+      }}
+      onPointerMove={e => {
+        if (drag.current) turn(drag.current.initial + Math.round((e.clientX - drag.current.start) / (e.currentTarget.clientWidth * .046)));
+      }}
+      onLostPointerCapture={() => { drag.current = null; }}
+      onKeyDown={e => {
+        if (['ArrowRight','ArrowLeft','Home','End'].includes(e.key)) {
+          e.preventDefault();
+          preload();
+          turn(e.key === 'Home' ? -4 : e.key === 'End' ? 10 : frame + (e.key === 'ArrowRight' ? 1 : -1));
+        }
+      }}>
+      <Image src={frameUrl(frame)} width={1200} height={984} alt="A blue desk calendar showing 24 June" unoptimized priority={frame===0} draggable={false}/>
+    </div>
+    <button className={s.bell} aria-label="See a service due example" title="See a service due example" onClick={() => show(0)}>
+      <Image src="/desk/bell0.webp" width={448} height={448} alt="" priority unoptimized draggable={false} />
+    </button>
+    <button className={s.chat} aria-label="Preview a WhatsApp reminder" title="Preview a WhatsApp reminder" onClick={() => show(1)}>
+      <Image src="/desk/chat0.webp" width={448} height={448} alt="" priority unoptimized draggable={false} />
+    </button>
+    <button className={s.rotate} onClick={() => { preload(); turn(frame === 0 ? 7 : 0); }}>
+      {frame === 0 ? <><Rotate3D/> Drag to rotate</> : <><RotateCcw/> Reset view</>}
+    </button>
+  </div>;
+}
+
+function ServiceWalkthrough({ step, setStep }: { step: number; setStep: (n: number) => void }) {
+  const [index, setIndex] = useState(0);
+  const item = services[index];
+  const steps = [
+    { icon: CalendarDays, title: 'See who’s due', note: 'Add customers individually or import a CSV. Set a service interval and RenewalDesk tracks the next due date.' },
+    { icon: MessageCircle, title: 'Follow up on WhatsApp', note: 'Review the personal reminder, make any edits and press send in WhatsApp. You control every message.' },
+    { icon: CircleCheck, title: 'Start the next cycle', note: 'Once the job is done, record the bill and completion date. The next reminder follows the service interval.' },
+  ];
+  return <section className={s.examples} id="how-it-works" aria-label="Interactive service example">
+    <div className={s.types} role="group" aria-label="Choose a service business">
+      {services.map((type, i) => <button type="button" key={type.name} aria-pressed={index===i} onClick={() => {
+        setIndex(i); setStep(0);
+        document.getElementById('how-it-works')?.scrollIntoView({ block: 'start' });
+      }}>
+        <Image src={'/desk/item'+i+'.webp'} alt="" width={300} height={300} unoptimized/>
+        {type.name}
+        <span><Check size={14} strokeWidth={3}/></span>
+      </button>)}
+    </div>
+    <div className={s.walkthrough}>
+      <div>
+        <div className={s.label}>How it works</div>
+        <h2>One visit to the next.</h2>
+        <div className={s.steps}>
+          {steps.map(({ icon: Icon, title, note }, i) => <button key={title} aria-pressed={step === i} onClick={() => setStep(i)}>
+            <Icon aria-hidden="true" size={24} />
+            <span>{title}{step === i && <small>{note}</small>}</span>
+          </button>)}
+        </div>
+      </div>
+      <div className={s.preview}>
+        <div className={s.noteCard}>
+          <div className={s.sampleHeader}><span>Sample customer</span><strong>{step===2 ? 'Completed' : 'Due 24 June'}</strong></div>
+          <div className={s.person}>
+            <Image src={'/desk/item'+index+'.webp'} alt="" width={75} height={75} unoptimized />
+            <div><h3>{item.customer}</h3><span>{item.service} · Every {item.cycle} months</span></div>
+          </div>
+          <div aria-live="polite" key={item.name+step} className={s.sampleText}>
+            {step===0 && <><span>Next service</span><b>24 June</b><span>Estimated bill · ₹{formatINR(item.value)}</span></>}
+            {step===1 && <p>Hi {item.customer}, this is {item.business}. Your {item.service} is due on 24 June. Would you like to book a visit this week?</p>}
+            {step===2 && <><span>Service completed on 24 June</span><b>₹{formatINR(item.value)}</b><span>Next service due {item.next}</span></>}
+          </div>
+          <button className={s.primary} onClick={() => setStep((step+1)%3)}>
+            {step===0 ? 'Preview reminder' : step===1 ? 'Simulate completed job' : 'Replay example'}
+            {step === 2 ? <RotateCcw size={18}/> : <ArrowRight size={18}/>}
+          </button>
+          <div className={s.caption}>Interactive example · No messages are sent</div>
+        </div>
+      </div>
+    </div>
+  </section>;
+}
+
+function Estimate() {
+  const [due, setDue] = useState(100);
+  const [bill, setBill] = useState(1200);
+  const [rate, setRate] = useState(10);
+  const jobs = Math.round(due * rate / 100);
+  const controls = [
+    { title: 'Customers due this month', val: due, change: setDue, max: 2000, min: 10, step: 10, text: formatINR(due) },
+    { title: 'Average service bill', val: bill, change: setBill, max: 10000, min: 100, step: 100, text: '₹'+formatINR(bill) },
+    { title: 'Extra bookings from reminders', val: rate, change: setRate, max: 100, min: 0, step: 1, text: rate+'%' },
+  ];
+  return <section className={s.estimate} id="roi-calculator">
+    <div className={s.wrap}>
+      <div className={s.input}>
+        <div className={s.label}><Calculator size={17}/> Revenue calculator</div>
+        <h2>What’s a follow-up worth?</h2>
+        {controls.map(c => <label key={c.title}>
+          <span>{c.title}<strong>{c.text}</strong></span>
+          <input type="range" min={c.min} max={c.max} step={c.step} value={c.val} aria-label={c.title} aria-valuetext={c.text} onChange={e=>c.change(Number(e.target.value))}/>
+        </label>)}
+      </div>
+      <div className={s.result}>
+        <p>Potential extra revenue this month</p>
+        <output aria-live="polite">₹{formatINR(jobs * bill)}</output>
+        <b>{formatINR(jobs)} additional {jobs===1?'job':'jobs'} × ₹{formatINR(bill)}</b>
+        <p>Based on your assumptions, rounded to whole bookings. Actual bookings and costs will vary.</p>
+        <Link className={s.light} href="/demo">Try the live demo</Link>
+      </div>
+    </div>
+  </section>;
+}
+
+function Pricing() {
+  const monthly = PLANS_LIST.filter(p=>p.interval==='monthly');
+  const [selection,setSelection] = useState(1);
+  const plan = monthly[selection];
+  return <section id="pricing" className={s.pricing}>
+    <div>
+      <div className={s.label}>Pricing</div>
+      <h2>How many customers do you serve?</h2>
+      <p>Start with a {FREE_TRIAL_DURATION_DAYS}-day trial for up to {FREE_TRIAL_MAX_CUSTOMERS} active customers. Choose a plan as your list grows.</p>
+      <div className={s.planChoices} role="group" aria-label="Active customer limit">
+        {monthly.map((p,i)=><button key={p.id} onClick={()=>setSelection(i)} aria-pressed={selection===i}>{formatINR(p.maxActiveCustomers)}</button>)}
+      </div>
+    </div>
+    <div className={s.price} aria-live="polite">
+      <h3>{plan.name}</h3>
+      <div><strong>₹{formatINR(plan.priceINR)}</strong> / month</div>
+      <p>Up to {formatINR(plan.maxActiveCustomers)} active customers</p>
+      <Link className={s.primary} href="/pricing">Compare all plans</Link>
+      <small>Founding Lifetime · ₹{formatINR(PLANS.founding_lifetime.priceINR)} once, subject to availability.</small>
+    </div>
+  </section>;
+}
+
+export default function Landing() {
+  const [step,setStep] = useState(0);
+  function show(n: number) {
+    setStep(n);
+    document.getElementById('how-it-works')?.scrollIntoView({ block:'start' });
+  }
+  return <div className={s.site}>
+    <div className={s.wrap}><Header/></div>
+    <main>
+      <div className={s.wrap}>
+        <section className={s.hero}>
+          <div className={s.copy}>
+            <h1>Keep your <br/>customers<br/><span>coming <em>back.<svg viewBox="0 0 240 25" aria-hidden="true" preserveAspectRatio="none"><path fill="currentColor" d="M2 16Q106 -10 232 12C243 14 240 20 231 19Q126 6 7 24Q-2 24 2 16"/></svg></em></span></h1>
+            <p>See who’s due for service, send a personal WhatsApp reminder and track the next booking.</p>
+            <div className={s.actions}>
+              <Link href="/signup" className={s.primary}>Start free trial <ArrowRight size={20}/></Link>
+              <Link href="/demo" className={s.demo}><Play size={17} fill="currentColor"/>Try live demo</Link>
+            </div>
+            <div className={s.trial}>{FREE_TRIAL_DURATION_DAYS} days free · Plans from ₹{PLANS.starter.priceINR}/month</div>
+          </div>
+          <Calendar show={show}/>
+        </section>
+        <ServiceWalkthrough step={step} setStep={setStep}/>
+      </div>
+      <Estimate />
+      <div className={s.wrap}>
+        <Pricing/>
+        <section className={s.faq}>
+          <h2>Questions</h2>
+          <div>
+            {[
+              ['Do reminders go out automatically?', 'RenewalDesk works out who is due and prepares a message. You review it in WhatsApp and choose when to send it.'],
+              ['Can I bring my existing customer list?', 'Yes. Import a CSV file or enter customers individually. Check the service dates and intervals so the right people appear in your queue.'],
+              ['Can I use different service intervals?', 'Yes. Set the interval for each service. For example, you can schedule filter changes every three months and AC cleaning every six months.'],
+              ['Can I try it without an account?', 'Yes. The live demo uses sample customers, so you can explore the follow-up queue before adding your own records.'],
+            ].map(([q,a]) => <details key={q}><summary>{q}<ChevronDown/></summary><p>{a}</p></details>)}
+          </div>
+        </section>
+      </div>
+    </main>
+    <footer className={s.wrap}>
+      <Logo/>
+      <Link href="/demo">Live demo</Link><Link href="/pricing">Pricing</Link><Link href="/login">Log in</Link><Link href="/signup">Sign up</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link>
+    </footer>
+  </div>;
+}
