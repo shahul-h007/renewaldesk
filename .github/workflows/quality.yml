@@ -18,9 +18,9 @@ jobs:
     timeout-minutes: 20
 
     env:
-      NEXT_PUBLIC_SUPABASE_URL: https://ci-placeholder.supabase.co
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key
-      NEXT_PUBLIC_SITE_URL: https://renewaldesk.chronyx.in
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54489
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: local-fixture-anon
+      NEXT_PUBLIC_SITE_URL: http://localhost:3013
       NEXT_TELEMETRY_DISABLED: "1"
 
     steps:
@@ -45,14 +45,15 @@ jobs:
       - name: Build production application
         run: npm run build
 
-      - name: Check the tutorial and public layouts in Chrome
+      - name: Check workspace actions, tutorial and public layouts in Chrome
         env:
-          RD_BASE_URL: http://127.0.0.1:3000
+          RD_BASE_URL: http://127.0.0.1:3013
           RD_BROWSER: /usr/bin/google-chrome
         run: |
-          node_modules/.bin/next start -H 127.0.0.1 -p 3000 > "$RUNNER_TEMP/renewaldesk-server.log" 2>&1 &
+          node_modules/.bin/next start -H 127.0.0.1 -p 3013 > "$RUNNER_TEMP/renewaldesk-server.log" 2>&1 &
           server_pid=$!
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
           curl --retry 20 --retry-connrefused --retry-delay 1 --fail --silent --show-error "$RD_BASE_URL/demo" -o /dev/null
           npm run test:browser
           npm run test:viewport
+          npm run test:workspace

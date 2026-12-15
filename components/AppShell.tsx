@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect } from 'react';
+import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Sidebar } from './Sidebar';
 import { TopHeader } from './TopHeader';
@@ -31,6 +32,22 @@ export function AppShell({ title, subtitle, headerActions, children }: AppShellP
     }
   }, [isConfigured, isAuthLoading, user, business, authError, pathname, router]);
 
+  // Keep all operational controls out of reach until the membership is resolved.
+  if (isConfigured && (isAuthLoading || !user || !business || authError)) {
+    const waiting = isAuthLoading || (user && !authError);
+    return <main className="mx-auto max-w-lg px-5 py-16">
+      <h1 className="text-2xl font-bold">RenewalDesk</h1>
+      {waiting ? <p role="status" className="mt-4">Opening your workspace…</p>
+        : user ? <div className="mt-4 space-y-5">
+          <p role="alert">We couldn’t verify access to your workspace. Check your connection and retry.</p>
+          <button type="button" className="rd-cta" onClick={()=>void refreshBusinessContext()}>Retry sign-in</button>
+        </div> : <div className="mt-4 space-y-5">
+          <p>Your session has ended. Log in to continue.</p>
+          <Link className="rd-cta" href={'/login?redirectTo='+encodeURIComponent(pathname)}>Log in</Link>
+        </div>}
+    </main>;
+  }
+
   return (
     <div className="rd-workspace">
       {/* Desktop & Tablet Sidebar */}
@@ -40,26 +57,23 @@ export function AppShell({ title, subtitle, headerActions, children }: AppShellP
       <div className="rd-stage">
         <TopHeader title={title} subtitle={subtitle} headerActions={headerActions} />
 
-        {(dbError || authError) && (
+        {dbError && (
           <div role="alert" className="mx-4 sm:mx-8 mt-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900">
             <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
               <div className="flex items-start gap-2">
                 <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0 text-red-600" />
                 <div>
-                  <p className="font-semibold">{authError ? 'Sign-in needs attention' : 'Connection needs attention'}</p>
+                  <p className="font-semibold">Connection needs attention</p>
                   <p className="mt-1 text-xs leading-relaxed text-red-800">Please check your network connection and retry.</p>
                 </div>
               </div>
               <button
                 type="button"
-                onClick={() => {
-                  if (authError) void refreshBusinessContext();
-                  else void reloadFromDb?.();
-                }}
+                onClick={() => void reloadFromDb?.()}
                 className="inline-flex items-center justify-center gap-1.5 shrink-0 rounded-lg border border-red-300 bg-white px-3 py-2 text-xs font-semibold text-red-800 hover:bg-red-100 min-h-[44px] min-w-[44px]"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
-                {authError ? 'Retry sign-in' : 'Retry sync'}
+                Retry sync
               </button>
             </div>
           </div>

@@ -10,6 +10,7 @@ Run commands from the repository root using Node 24. Start with `npm ci` to inst
 | `npm run lint` | Check application code with ESLint. |
 | `npm run build` | Type-check and build the production app. |
 | `npm run test:browser` | Exercise the public demo tutorial at 320, 390, 768 and 1440 pixels. |
+| `npm run test:workspace` | Follow sign-in, menus and controls across eight workspace routes using a local Supabase fixture. |
 | `npm run test:viewport` | Check eight public routes at six sizes, plus eight workspace routes when a test session is supplied. |
 | `npm run test:integration` | Run the three live Supabase suites against a disposable test environment. |
 
@@ -39,3 +40,18 @@ The old lesson engine and positioning tests cover legacy utilities. The active t
 The [billing access](billing-access.integration.test.ts) suite checks database permissions. The [isolation](customer-multi-tenant-isolation.test.ts) and [end-to-end](live-e2e-workflow.test.ts) suites create accounts and data. Configure a disposable Supabase project in `.env.local`, review the scripts and set `RD_TEST_WORKSPACE=disposable` before invoking the integration command. The local runner reports these separately.
 
 Additional diagnostics cover [connectivity](check-live-connection.ts), [billing providers](check-billing-db-and-razorpay.ts), [category seeding](verify-remote-category-seeding.ts), [readiness](production-readiness-audit.ts) and [live smoke testing](../scripts/live-production-smoke-test.ts). Review the target environment and side effects before use. These scripts can access remote data, create records or perform cleanup. They run separately from the default tests.
+
+
+## Signed-in navigation checks
+
+The [workspace test](../scripts/workspace-qa.mjs) uses a synthetic owner, customer, service and payment history. It runs the real application, including the login page and middleware, against an HTTP fixture bound to the loopback interface. It exercises the phone menu, sidebar, Settings links, forms, CSV review, job completion dialog and history. It rejects unexpected database writes. No production credentials are required. This checks the UI and routing only. Live database permissions and payments require separate integration tests.
+
+Use a fresh checkout without local credentials. Export these values in both terminals before building and testing, as in [the CI workflow](../.github/workflows/quality.yml).
+
+```sh
+export NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54489
+export NEXT_PUBLIC_SUPABASE_ANON_KEY=local-fixture-anon
+export NEXT_PUBLIC_SITE_URL=http://localhost:3013
+```
+
+In the first terminal run `npm run build && node_modules/.bin/next start -H 127.0.0.1 -p 3013`. In the second, set `RD_BROWSER` as described above and run `npm run test:workspace`. Keep these settings local to the test checkout.

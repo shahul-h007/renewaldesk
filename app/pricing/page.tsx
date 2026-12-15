@@ -264,7 +264,7 @@ export default function PricingPage() {
                 </div>
               )}
             </div>
-            <button onClick={() => setErrorMessage(null)} className="text-red-500 hover:text-red-700 text-sm font-bold">Ã—</button>
+            <button onClick={() => setErrorMessage(null)} className="text-red-500 hover:text-red-700 text-sm font-bold">×</button>
           </div>
         )}
 

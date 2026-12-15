@@ -56,13 +56,13 @@ function LoginForm() {
         const supabase = createClient();
         const { data: { user } } = await supabase.auth.getUser();
         if (user) {
-          const { data: memberRows } = await supabase
+          const { data: memberRows, error: lookupError } = await supabase
             .from('business_members')
             .select('business_id')
             .eq('user_id', user.id)
             .limit(1);
 
-          if (!memberRows || memberRows.length === 0) {
+          if (!lookupError && memberRows?.length === 0) {
             router.push('/onboarding');
             return;
           }

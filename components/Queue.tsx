@@ -19,15 +19,15 @@ export function QueueStats({active,onChange,counts,amount,currency='₹'}: {
   </div>;
 }
 
-export function QueueHeader({active,count,search,setSearch,all}:{active:QueueTab; count:number; search:string;setSearch:(q:string)=>void;all:()=>void}) {
+export function QueueHeader({active,count,search,setSearch,all,history=false}:{history?:boolean; active:QueueTab; count:number; search:string;setSearch:(q:string)=>void;all:()=>void}) {
   return <>
     <div className="rd-filter">
       <div><h2 aria-live="polite">{queueNames[active]} <span>{count}</span></h2>
         {active!=='ALL' && <button type="button" onClick={all}>All pending</button>}</div>
       <Input type="search" aria-label="Search queue" placeholder="Name, phone or area" leftIcon={Search} value={search} onChange={e=>setSearch(e.target.value)}/>
     </div>
-    <div className="rd-queue-grid rd-columns" aria-hidden="true">
+    {!history && <div className="rd-queue-grid rd-columns" aria-hidden="true">
       <span>Customer</span><span>Service</span><span>Due date</span><span>Fee</span><span>Actions</span>
-    </div>
+    </div>}
   </>;
 }

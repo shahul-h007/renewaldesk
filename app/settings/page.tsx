@@ -8,7 +8,6 @@ import { useAuth } from '@/lib/auth-context';
 import { Modal } from '@/components/ui/Modal';
 import { GuideInvite } from '@/components/TutorialCoach';
 import { AppShell } from '@/components/AppShell';
-import { Tabs, TabItem } from '@/components/ui/Tabs';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -42,7 +41,7 @@ import {
 } from 'lucide-react';
 import { BUSINESS_TYPE_OPTIONS, getCanonicalCategoryLabel } from '@/lib/catalog-presets';
 
-type SettingsTab = 'PROFILE' | 'SERVICES' | 'TEMPLATES' | 'BILLING' | 'HELP';
+type SettingsTab = 'PROFILE' | 'HELP';
 
 export default function SettingsPage() {
   const {
@@ -52,7 +51,6 @@ export default function SettingsPage() {
     isDatabaseMode,
     isLoadingDb,
     isLoaded,
-    catalog,
     customers,
   } = useRenewalDesk();
   const { user, isConfigured, isLoading: isAuthLoading, signOut } = useAuth();
@@ -172,29 +170,24 @@ export default function SettingsPage() {
     }
   };
 
-  const tabs: TabItem[] = [
-    { id: 'PROFILE', label: 'Shop Profile', icon: Building2 },
-    { id: 'SERVICES', label: 'Services', count: catalog.length, icon: Wrench },
-    { id: 'TEMPLATES', label: 'Templates', icon: MessageSquare },
-    { id: 'BILLING', label: 'Billing', icon: CreditCard },
-    { id: 'HELP', label: 'Help', icon: HelpCircle },
-  ];
-
   return (
     <AppShell
       title="Settings"
       subtitle="Manage your business profile, tools and subscription."
     >
       <div className="rd-settings space-y-6">
-        {/* Settings Navigation Tabs */}
-        <div className="bg-white p-2 rounded-2xl border border-gray-200/80 shadow-2xs">
-          <Tabs
-            tabs={tabs}
-            activeTab={activeTab}
-            onChange={(id) => setActiveTab(id as SettingsTab)}
-            variant="pill"
-          />
-        </div>
+        <nav className="rd-settings-links" aria-label="Business settings">
+          <button type="button" aria-pressed={activeTab==='PROFILE'} onClick={()=>setActiveTab('PROFILE')}>
+            <Building2 size={18}/>Shop profile
+          </button>
+          <Link href="/services"><Wrench size={18}/>Services</Link>
+          <Link href="/templates"><MessageSquare size={18}/>Templates</Link>
+          <Link href="/billing"><CreditCard size={18}/>Billing</Link>
+          <Link href="/import"><Upload size={18}/>Import CSV</Link>
+          <button type="button" aria-pressed={activeTab==='HELP'} onClick={()=>setActiveTab('HELP')}>
+            <HelpCircle size={18}/>Help
+          </button>
+        </nav>
 
         {/* ============================================================== */}
         {/* TAB 1: SHOP PROFILE */}
@@ -333,153 +326,6 @@ export default function SettingsPage() {
         )}
 
         {/* ============================================================== */}
-        {/* TAB 2: SERVICES & CATALOG */}
-        {/* ============================================================== */}
-        {activeTab === 'SERVICES' && (
-          <div className="space-y-4">
-            <Card>
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <CardTitle>Service Catalog & Pricing</CardTitle>
-                    <CardDescription>
-                      Configure recurrence schedules, intervals, and typical service charges for your industry.
-                    </CardDescription>
-                  </div>
-                  <Badge variant="primary">{catalog.length} Services</Badge>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <div className="divide-y divide-gray-100">
-                  {catalog.slice(0, 4).map((item) => (
-                    <div key={item.id} className="py-3 flex items-center justify-between text-xs">
-                      <div>
-                        <p className="font-bold text-gray-900">{item.name}</p>
-                        <p className="text-gray-500">Every {item.intervalValue} {item.intervalUnit.toLowerCase()}</p>
-                      </div>
-                      <span className="font-extrabold text-gray-800">
-                        {business.currency}{item.typicalPrice}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-              <CardFooter className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-gray-50/50">
-                <p className="text-xs text-gray-500">
-                  Add custom services, edit prices, or adjust reminder intervals.
-                </p>
-                <Link href="/services" className="w-full sm:w-auto">
-                  <Button variant="primary" size="md" rightIcon={ArrowRight} className="w-full sm:w-auto">
-                    Manage Full Service Catalog
-                  </Button>
-                </Link>
-              </CardFooter>
-            </Card>
-          </div>
-        )}
-
-        {/* ============================================================== */}
-        {/* TAB 3: TEMPLATES */}
-        {/* ============================================================== */}
-        {activeTab === 'TEMPLATES' && (
-          <div className="space-y-4">
-            <Card>
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <CardTitle>WhatsApp Message Templates</CardTitle>
-                    <CardDescription>
-                      Customize the 5 customer lifecycle messages and generate tailored templates with AI.
-                    </CardDescription>
-                  </div>
-                  <Badge variant="whatsapp">wa.me Ready</Badge>
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-3 text-xs text-gray-600">
-                <p>
-                  RenewalDesk includes 5 ready-to-use message triggers:
-                </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <div className="p-3 bg-gray-50 rounded-xl border border-gray-100">
-                    <p className="font-bold text-gray-900">1. Due Today Reminder</p>
-                    <p className="text-[11px] text-gray-500 mt-0.5">Polite reminder for scheduled service renewal.</p>
-                  </div>
-                  <div className="p-3 bg-gray-50 rounded-xl border border-gray-100">
-                    <p className="font-bold text-gray-900">2. 7-Day Overdue</p>
-                    <p className="text-[11px] text-gray-500 mt-0.5">Gentle nudge to prevent appliance breakdown.</p>
-                  </div>
-                  <div className="p-3 bg-gray-50 rounded-xl border border-gray-100">
-                    <p className="font-bold text-gray-900">3. 30-Day Critical Overdue</p>
-                    <p className="text-[11px] text-gray-500 mt-0.5">Urgent recall highlighting safety and efficiency.</p>
-                  </div>
-                  <div className="p-3 bg-gray-50 rounded-xl border border-gray-100">
-                    <p className="font-bold text-gray-900">4. Booking Confirmed</p>
-                    <p className="text-[11px] text-gray-500 mt-0.5">Confirmation text with scheduled visit time.</p>
-                  </div>
-                </div>
-              </CardContent>
-              <CardFooter className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-gray-50/50">
-                <p className="text-xs text-gray-500">
-                  Supports Malayalam, English, and client placeholders like {'{customer_name}'}.
-                </p>
-                <Link href="/templates" className="w-full sm:w-auto">
-                  <Button variant="primary" size="md" rightIcon={ArrowRight} className="w-full sm:w-auto">
-                    Open Template Editor & AI Prompts
-                  </Button>
-                </Link>
-              </CardFooter>
-            </Card>
-          </div>
-        )}
-
-        {/* ============================================================== */}
-        {/* TAB 4: BILLING & PLANS */}
-        {/* ============================================================== */}
-        {activeTab === 'BILLING' && (
-          <div className="space-y-4">
-            <Card>
-              <CardHeader>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <CardTitle>Subscription & Workspace Capacity</CardTitle>
-                    <CardDescription>
-                      Manage your plan, check active customer limits, or activate founding lifetime access.
-                    </CardDescription>
-                  </div>
-                  <Badge variant="purple" className="shrink-0">Razorpay Secure</Badge>
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                  <div className="p-3.5 bg-gray-50 rounded-xl border border-gray-100">
-                    <span className="text-gray-400 font-medium block mb-1">Active Customers</span>
-                    <span className="text-lg font-bold text-gray-900">{customers.length}</span>
-                  </div>
-                  <div className="p-3.5 bg-gray-50 rounded-xl border border-gray-100">
-                    <span className="text-gray-400 font-medium block mb-1">Free Trial</span>
-                    <span className="text-lg font-bold text-emerald-700">14 Days Free</span>
-                  </div>
-                  <div className="p-3.5 bg-gray-50 rounded-xl border border-gray-100">
-                    <span className="text-gray-400 font-medium block mb-1">Payments Engine</span>
-                    <span className="text-lg font-bold text-gray-900">UPI / Cards / Netbanking</span>
-                  </div>
-                </div>
-              </CardContent>
-              <CardFooter className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-gray-50/50">
-                <p className="text-xs text-gray-500">
-                  Upgrade anytime or review past billing receipts.
-                </p>
-                <Link href="/billing" className="w-full sm:w-auto">
-                  <Button variant="primary" size="md" rightIcon={ArrowRight} className="w-full sm:w-auto">
-                    View Plans & Upgrade
-                  </Button>
-                </Link>
-              </CardFooter>
-            </Card>
-          </div>
-        )}
-
-        {/* ============================================================== */}
         {/* TAB 5: HELP & TOUR */}
         {/* ============================================================== */}
         {activeTab === 'HELP' && (
@@ -517,13 +363,9 @@ export default function SettingsPage() {
                 <div className="pt-1 flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 bg-gray-50 rounded-xl border border-gray-200">
                   <div className="min-w-0">
                     <p className="font-bold text-xs text-gray-900">Need to import an existing customer ledger?</p>
-                    <p className="text-[11px] text-gray-500 mt-0.5">Upload any Excel/CSV sheet with names and phone numbers.</p>
+                    <p className="text-[11px] text-gray-500 mt-0.5">Export your spreadsheet as a CSV file with names and phone numbers.</p>
                   </div>
-                  <Link href="/import" className="shrink-0">
-                    <Button variant="outline" size="sm" leftIcon={Upload} className="w-full sm:w-auto">
-                      Import CSV
-                    </Button>
-                  </Link>
+                  <Link href="/import" className="rd-quiet"><Upload size={17}/>Import CSV</Link>
                 </div>
               </CardContent>
             </Card>

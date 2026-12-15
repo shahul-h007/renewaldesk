@@ -335,7 +335,7 @@ export default function CustomersPage() {
                           {/* More Trigger */}
                           <button
                             type="button"
-                            onClick={() => setMoreMenuCustomerId(isMenuOpen ? null : cust.id)}
+                            onClick={() => {setMoreMenuAnchorEl(null); setMoreMenuCustomerId(isMenuOpen ? null : cust.id)}}
                             className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 border border-gray-200 transition-colors shrink-0 active:scale-95"
                             aria-label="More customer options"
                           >
@@ -344,7 +344,7 @@ export default function CustomersPage() {
                         </div>
 
                         {/* Mobile More Drawer */}
-                        {isMenuOpen && (
+                        {isMenuOpen && !moreMenuAnchorEl && (
                           <div className="pt-2 pb-1 border-t border-gray-100 space-y-1 animate-slide-up text-xs">
                             <button
                               type="button"
@@ -479,13 +479,13 @@ export default function CustomersPage() {
                                 setMoreMenuCustomerId(isMenuOpen ? null : cust.id);
                               }}
                               className="p-2 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors min-h-[36px] min-w-[36px] flex items-center justify-center"
-                              title="More options"
+                              aria-label="More customer options" title="More options"
                             >
                               <MoreVertical className="w-4 h-4" />
                             </button>
 
                             <DropdownPortal
-                                  isOpen={isMenuOpen}
+                                  isOpen={isMenuOpen && !!moreMenuAnchorEl}
                                   onClose={() => setMoreMenuCustomerId(null)}
                                   triggerRef={moreMenuAnchorEl}
                                   minWidth={192}

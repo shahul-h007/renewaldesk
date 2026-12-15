@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
+import { useAuth } from '@/lib/auth-context';
 import { ArrowLeft, Check, GraduationCap, RotateCcw, X } from 'lucide-react';
 import { useTutorial } from './TutorialContext';
 import { choose, examples, intervals, lessons, nextStep, schedule, validAmount } from '@/lib/practice';
@@ -40,6 +42,11 @@ export function TutorialCoach() {
 function PracticeDialog() {
   const { state, update, close, persistent } = useTutorial();
   const {step, example, months, amount, short} = state;
+  const {user} = useAuth();
+  const [page, destination] = [
+    ['Customers','/customers'], ['Services','/services'], ['Templates','/templates'],
+    ['Today','/dashboard'], ['Today','/dashboard'], ['Results','/results']
+  ][step];
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const [reply, setReply] = useState('');
@@ -122,8 +129,10 @@ function PracticeDialog() {
           <div>Sample revenue <strong>₹{formatINR(Number(amount))}</strong></div>
           <div>Visit completed <strong>{due}</strong></div>
           <div>Next service <strong>{dateLabel(dates.next)}</strong></div>
-          <p>To do this for real, open Customers and select Add customer, or import your CSV. Change intervals in Services and messages in Templates.</p>
+          <p>To start tracking your own visits, <Link href="/customers" prefetch={false} onClick={advance}>open Customers</Link> or <Link href="/import" prefetch={false} onClick={advance}>import a CSV</Link>.</p>
         </div>}
+        {user && <Link className="rd-practice-link" href={destination} prefetch={false}
+          onClick={step===5 ? advance : close}>Open {page} in my workspace →</Link>}
       </div>
       <footer>
         <small>Sample only · No messages sent · {persistent?'Progress saved here':'Session only'}</small>

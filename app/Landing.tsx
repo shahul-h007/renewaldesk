@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import Link from 'next/link';
+import { useAuth } from '@/lib/auth-context';
 import Image from 'next/image';
 import { ArrowRight, Check, ChevronDown, Menu, X, Play, Rotate3D, RotateCcw, CalendarDays, MessageCircle, CircleCheck, Calculator } from 'lucide-react';
 import { FREE_TRIAL_DURATION_DAYS, FREE_TRIAL_MAX_CUSTOMERS, PLANS_LIST, PLANS } from '@/lib/billing/plans';
@@ -16,7 +17,7 @@ const services = [
 ];
 
 const navigation = [
-  ['How it works', '#how-it-works'], ['Revenue calculator', '#roi-calculator'], ['Pricing', '#pricing'],
+  ['How it works', '#how-it-works'], ['Revenue calculator', '#roi-calculator'], ['Pricing', '/pricing'],
 ];
 
 function Logo() {
@@ -25,17 +26,28 @@ function Logo() {
   </Link>;
 }
 
-function Header() {
+function Header({ signedIn }: { signedIn: boolean }) {
   const [open, setOpen] = useState(false);
   return <header className={s.header} onKeyDown={e => { if (e.key === 'Escape') setOpen(false); }}>
     <Logo />
     <nav className={open ? s.open : ''} id="landing-nav" aria-label="Main navigation">
-      {navigation.map(([label, url]) => <a onClick={() => setOpen(false)} key={url} href={url}>{label}</a>)}
-      <Link className={s.mobileLogin} href="/login">Log in</Link>
+      {signedIn ? <>
+        <Link href="/customers">Customers</Link>
+        <Link href="/services">Services</Link>
+        <Link href="/templates">Templates</Link>
+        <Link href="/results">Results</Link>
+      </> : navigation.map(([label, url]) => <a onClick={() => setOpen(false)} key={url} href={url}>{label}</a>)}
+      {signedIn ? <Link className={s.mobileLogin} href="/settings">Settings</Link>
+        : <Link className={s.mobileLogin} href="/login">Log in</Link>}
     </nav>
     <div className={s.account}>
-      <Link href="/login" className={s.login}>Log in</Link>
-      <Link href="/signup" className={s.dark}>Start free</Link>
+      {signedIn ? <>
+        <Link href="/settings" className={s.login}>Settings</Link>
+        <Link href="/dashboard" className={s.dark}>Dashboard</Link>
+      </> : <>
+        <Link href="/login" className={s.login}>Log in</Link>
+        <Link href="/signup" className={s.dark}>Start free</Link>
+      </>}
       <button className={s.toggle} aria-label={open ? 'Close menu' : 'Open menu'} aria-controls="landing-nav" aria-expanded={open} onClick={() => setOpen(!open)}>
         {open ? <X/> : <Menu/>}
       </button>
@@ -197,13 +209,14 @@ function Pricing() {
 }
 
 export default function Landing() {
+  const { user } = useAuth();
   const [step,setStep] = useState(0);
   function show(n: number) {
     setStep(n);
     document.getElementById('how-it-works')?.scrollIntoView({ block:'start' });
   }
   return <div className={s.site}>
-    <div className={s.wrap}><Header/></div>
+    <div className={s.wrap}><Header signedIn={Boolean(user)}/></div>
     <main>
       <div className={s.wrap}>
         <section className={s.hero}>
@@ -211,8 +224,8 @@ export default function Landing() {
             <h1>Keep your <br/>customers<br/><span>coming <em>back.<svg viewBox="0 0 240 25" aria-hidden="true" preserveAspectRatio="none"><path fill="currentColor" d="M2 16Q106 -10 232 12C243 14 240 20 231 19Q126 6 7 24Q-2 24 2 16"/></svg></em></span></h1>
             <p>See who’s due for service, send a personal WhatsApp reminder and track the next booking.</p>
             <div className={s.actions}>
-              <Link href="/signup" className={s.primary}>Start free trial <ArrowRight size={20}/></Link>
-              <Link href="/demo" className={s.demo}><Play size={17} fill="currentColor"/>Try live demo</Link>
+              <Link href={user?'/dashboard':'/signup'} className={s.primary}>{user?'Open dashboard':'Start free trial'} <ArrowRight size={20}/></Link>
+              <Link href="/demo" className={s.demo}><Play size={17} fill="currentColor"/>Try demo</Link>
             </div>
             <div className={s.trial}>{FREE_TRIAL_DURATION_DAYS} days free · Plans from ₹{PLANS.starter.priceINR}/month</div>
           </div>
@@ -238,7 +251,7 @@ export default function Landing() {
     </main>
     <footer className={s.wrap}>
       <Logo/>
-      <Link href="/demo">Live demo</Link><Link href="/pricing">Pricing</Link><Link href="/login">Log in</Link><Link href="/signup">Sign up</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link>
+      <Link href="/demo">Live demo</Link><Link href="/pricing">Pricing</Link>{user ? <Link href="/dashboard">Dashboard</Link> : <><Link href="/login">Log in</Link><Link href="/signup">Sign up</Link></>}<Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link>
     </footer>
   </div>;
 }

@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useRenewalDesk } from '@/lib/store';
 import { ServiceCatalogItem, IntervalUnit } from '@/lib/types';
 import { formatIntervalDisplay } from '@/lib/due-date-engine';
+import { ActionDialog } from './ui/ActionDialog';
 import { useToast } from './ui/Toast';
 import { X, Wrench, AlertCircle, CheckCircle2, Trash2, Power, Clock, Info } from 'lucide-react';
 
@@ -140,7 +141,7 @@ export function ServiceTypeModal({ isOpen, onClose, itemToEdit }: ServiceTypeMod
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 animate-fade-in">
+    <ActionDialog label={isEditing?'Edit service':'Add service'} onClose={onClose}>
       <div data-modal="service-modal" className="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col max-h-[92vh]">
         {/* Modal Header */}
         <div className="px-6 py-4 bg-gray-50 border-b border-gray-200 flex items-center justify-between">
@@ -159,7 +160,7 @@ export function ServiceTypeModal({ isOpen, onClose, itemToEdit }: ServiceTypeMod
               </p>
             </div>
           </div>
-          <button
+          <button aria-label="Close dialog" type="button"
             onClick={onClose}
             className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
           >
@@ -401,6 +402,6 @@ export function ServiceTypeModal({ isOpen, onClose, itemToEdit }: ServiceTypeMod
           </div>
         </form>
       </div>
-    </div>
+    </ActionDialog>
   );
 }

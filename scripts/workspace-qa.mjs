@@ -1,0 +1,177 @@
+// Local-only HTTP fixture. Exercise real Next middleware, session cookies and page navigation.
+import { createServer } from 'node:http';
+import { chromium } from 'playwright-core';
+import assert from 'node:assert/strict';
+
+const origin='http://127.0.0.1:54489';
+const app='http://localhost:3013';
+assert.equal(process.env.NEXT_PUBLIC_SUPABASE_URL,origin,'Use the local workspace test build');
+assert.equal(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,'local-fixture-anon');
+const user={id:'user-test',email:'owner@example.invalid',user_metadata:{full_name:'Test owner'},app_metadata:{provider:'email'},aud:'authenticated',role:'authenticated'};
+const business={id:'shop-test',name:'Fixture Workshop',address:'Test city',phone:'0000000000',currency:'₹',business_type:'AC Service'};
+const token=['header','payload','local'].map(s=>Buffer.from(s).toString('base64url')).join('.');
+const member={business_id:business.id,user_id:user.id,role:'owner',business};
+const tables={
+  profiles:[],business_members:[member],businesses:[business],
+  customers:[{id:'customer-test',name:'Test Customer',phone:'0000000000',address:'Test city'}],
+  assets:[{id:'asset-test',asset_type:'Office AC',customer_id:'customer-test'}],
+  service_types:[{id:'type-test',name:'Filter service',interval_unit:'MONTHS',interval_value:6,typical_fee:800,is_active:true}],
+  service_schedules:[{id:'schedule-test',customer_id:'customer-test',asset_id:'asset-test',service_name:'Filter service',last_service_date:'2023-01-10',next_due_date:'2023-07-10',interval_unit:'MONTHS',interval_value:6}],
+  reminders:[{id:'reminder-test',schedule_id:'schedule-test',status:'NOT_CONTACTED'}],
+  message_templates:[{id:'template-test',name:'Service reminder',template_type:'OVERDUE',message_body:'Hi {{customer_name}}, your service is due.'}],
+  service_records:[{id:'record-test',customer_id:'customer-test',asset_id:'asset-test',service_name:'Filter service',service_date:'2023-01-10',status:'COMPLETED',fee_charged:1550}],
+  business_subscriptions:[],payment_transactions:[]
+};
+let membershipOffline=false;
+const writes=[];
+const server=createServer((req,res)=>{
+  res.setHeader('access-control-allow-origin',app);
+  res.setHeader('access-control-allow-headers','*');
+  res.setHeader('access-control-allow-methods','GET,POST,OPTIONS,HEAD');
+  res.setHeader('content-type','application/json');
+  const send=(data,status=200)=>{res.statusCode=status;res.end(JSON.stringify(data))};
+  if(req.method==='OPTIONS') return send({});
+  const {pathname,searchParams}=new URL(req.url,origin);
+  if(pathname==='/auth/v1/token'&&req.method==='POST')return send({access_token:token,refresh_token:'test-session',expires_in:3600,token_type:'bearer',user});
+  if(req.headers.authorization!=='Bearer '+token)return send({message:'Sign in required'},401);
+  if(pathname==='/auth/v1/user')return send(user);
+  if(!['GET','HEAD'].includes(req.method)){writes.push(pathname);return send({},405)}
+  const table=pathname.split('/').pop();
+  if(table==='business_members' && membershipOffline)return send({message:'Test membership unavailable'},403);
+  let rows=tables[table];
+  if(!rows)return send({},404);
+  if(table==='customers'&&searchParams.get('archived_at')==='not.is.null')rows=[];
+  res.setHeader('content-range','*/'+rows.length);
+  return send(req.headers.accept?.includes('vnd.pgrst.object')?rows[0]||null:rows);
+});
+async function navigate(browser,width){
+  const p=await browser.newPage({baseURL:app,viewport:{width,height:850},hasTouch:width<900});
+  p.setDefaultTimeout(10000);
+  const errors=[];
+  p.on('pageerror',err=>{errors.push(err.message);console.log('Page error',err.message.slice(0,160))});
+  await p.route('**/*',route=>{
+    const u=new URL(route.request().url());
+    if([origin,app].includes(u.origin))return route.continue();
+    return route.abort();
+  });
+  const button=name=>p.getByRole('button',{name,exact:true});
+  const mobile=width<900;
+  const menu=async(route,extra=false)=>{
+    if(extra&&mobile)await button('More').click();
+    const root=mobile?(extra?'.rd-more':'.rd-dock'):'.rd-rail';
+    const link=p.locator(root+' nav a[href="/'+route+'"], '+root+'>a[href="/'+route+'"]');
+    if(mobile)await link.tap();
+    else await link.click();
+    await p.waitForURL(app+'/'+route);
+    await p.locator('main:not(:has(.animate-pulse))').waitFor();
+    assert.equal(await p.locator('h1').count(),1);
+    assert.ok(await p.locator('main').innerText());
+    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),route+' is too wide');
+  };
+  try{
+    membershipOffline=width===390;
+    await p.goto('/dashboard');
+    assert.equal(new URL(p.url()).pathname,'/login');
+    assert.equal(new URL(p.url()).searchParams.get('redirectTo'),'/dashboard');
+    assert.equal(await p.locator('.rd-workspace').count(),0);
+    await p.locator('input[type=email]').fill(user.email);
+    await p.locator('input[type=password]').fill('local-fixture-only');
+    await p.locator('form button[type=submit]').click();
+    await p.waitForURL(app+'/dashboard');
+    if(membershipOffline){
+      await button('Retry sign-in').waitFor();
+      assert.equal(await p.locator('.rd-workspace').count(),0);
+      membershipOffline=false;
+      await button('Retry sign-in').click();
+      console.log('Verified membership failure and retry');
+    }
+    await button('Test Customer').waitFor();
+    const dlg=p.getByRole('dialog');
+    const close=async()=>{
+      await dlg.getByRole('button',{name:'Close dialog',exact:true}).click();
+      await dlg.waitFor({state:'hidden'});
+    };
+    const open=async(name,heading)=>{
+      await button(name).click();
+      await dlg.getByText(heading,{exact:true}).first().waitFor();
+      await close();
+    };
+    await open('Add customer','Add New Customer');
+    await open('WhatsApp','WhatsApp Follow-up');
+    await button('More actions').click();
+    await p.getByRole('button',{name:width<1280?'Mark Completed & Set Next Due Date':'Completed',exact:true}).click();
+    await dlg.getByText('Mark Service Completed').waitFor();
+    await close();
+    await p.locator('.rd-stats').getByRole('button',{name:/Completed/}).click();
+    await p.locator('.rd-history-line').getByText('₹1,550',{exact:true}).waitFor();
+    await button('Test Customer').click();
+    await dlg.getByRole('button',{name:'Edit',exact:true}).click();
+    await dlg.locator('input').first().waitFor();
+    await close();
+    await p.locator('.rd-history-total a').click();
+    await p.waitForURL(app+'/results');
+    await button('This Month').click();
+    await button('All Time').click();
+    assert.match(await p.locator('main').innerText(),/1,550/);
+    await menu('customers');
+    await button('More customer options').click();
+    await button('View / Edit Details').click();
+    await dlg.getByRole('button',{name:'Edit',exact:true}).waitFor();
+    await close();
+    await open('Add customer','Add New Customer');
+    await p.locator('.rd-actions a[href="/import"]').click();
+    await p.waitForURL(app+'/import');
+    await button('Try with 5 sample Kochi AC clients').click();
+    await p.getByText('Match Columns to RenewalDesk').waitFor();
+    await button('Review Records (5)').click();
+    await button('Review Records (5)').waitFor({state:'hidden'});
+    for(const route of ['services','templates','import','billing']){
+      await menu('settings');
+      await p.locator('.rd-settings-links a[href="/'+route+'"]').click();
+      await p.waitForURL(app+'/'+route);
+      if(route==='services'){
+        await button('Add service').click();
+        await p.getByText('Add New Service Type').waitFor();
+        await button('Cancel').click();
+      }
+      if(route==='templates'){
+        await open(width<640?'New':'New Template','Create New Message Template');
+      }
+      if(route==='billing')await button('Start 14-Day Free Trial').waitFor();
+      if(route==='import')await p.locator('input[type=file]').waitFor({state:'attached'});
+    }
+    for(const route of ['services','templates','import','billing'])await menu(route,true);
+    await menu('dashboard');
+    await p.getByRole('button',{name:'Start tutorial',exact:true}).first().click();
+    await dlg.getByRole('link',{name:/Open Customers/}).click();
+    await p.waitForURL(app+'/customers');
+    await dlg.waitFor({state:'hidden'});
+    await p.goto('/');
+    const nav=p.getByRole('navigation',{name:'Main navigation'});
+    const toggle=button('Open menu');
+    await p.getByRole('link',{name:'Open dashboard',exact:true}).waitFor();
+    if(await toggle.isVisible())await toggle.click();
+    await nav.getByRole('link',{name:'Services',exact:true}).click();
+    await p.waitForURL(app+'/services');
+    await p.goto('/');
+    await p.getByRole('link',{name:'Open dashboard',exact:true}).click();
+    await p.waitForURL(app+'/dashboard');
+    await p.goto('/demo');
+    await p.getByRole('link',{name:'Open my dashboard'}).click();
+    await p.waitForURL(app+'/dashboard');
+    await button('Test Customer').waitFor();
+    await p.reload();
+    await button('Test Customer').waitFor();
+    await menu('results');
+    console.log('Passed workspace navigation and actions',width);
+    assert.deepEqual(errors,[]);
+  }catch(e){console.log(p.url(),(await p.locator('body').innerText()).slice(0,350));throw e}
+  finally{await p.close()}
+}
+await new Promise((resolve,reject)=>server.on('error',reject).listen(54489,'127.0.0.1',resolve));
+try{
+  const browser=await chromium.launch({executablePath:process.env.RD_BROWSER});
+  try{for(const w of [320,390,768,1024,1440])await navigate(browser,w)}
+  finally{await browser.close()}
+  assert.deepEqual(writes,[]);
+}finally{server.close()}

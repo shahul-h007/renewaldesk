@@ -12,6 +12,7 @@
     "test:tutorial": "node --import tsx --test test/practice.test.ts",
     "test:integration": "node scripts/run-tests.mjs --integration",
     "test:browser": "node --import tsx scripts/tutorial-qa.ts",
+    "test:workspace": "node scripts/workspace-qa.mjs",
     "test:list": "node scripts/run-tests.mjs --list"
   },
   "dependencies": {

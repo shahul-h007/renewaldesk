@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
+import { useAuth } from '@/lib/auth-context';
 import { PublicHeader } from '@/components/PublicHeader';
 import { QueueHeader, QueueStats } from '@/components/Queue';
 import { GuideButton } from '@/components/TutorialCoach';
@@ -98,6 +100,7 @@ function generateDemoServices(): ServiceRecord[] {
 }
 
 export default function DemoPage() {
+  const {user} = useAuth();
   const [customers] = useState<Customer[]>(INITIAL_DEMO_CUSTOMERS);
   const [assets] = useState<Asset[]>(INITIAL_DEMO_ASSETS);
   const [services, setServices] = useState<ServiceRecord[]>([]);
@@ -215,6 +218,10 @@ export default function DemoPage() {
             <GuideButton/>
           </div>
         </div>
+        <nav className="rd-demo-access" aria-label="Real workspace">
+          <span>{user?'Your business records are in your workspace.':'Already have a business account?'}</span>
+          <Link href="/dashboard" prefetch={false}>{user?'Open my dashboard':'Log in to my workspace'} <ArrowRight size={16}/></Link>
+        </nav>
         <QueueStats active={activeTab} onChange={setActiveTab} counts={[overdueServices.length,todayServices.length,weekServices.length,completedServices.length]} amount={recoveredRevenue}/>
         <div className="rd-queue">
           <QueueHeader active={activeTab} count={filtered.length} search={searchQuery} setSearch={setSearchQuery} all={()=>setActiveTab('ALL')}/>

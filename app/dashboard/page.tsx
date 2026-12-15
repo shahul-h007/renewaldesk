@@ -30,14 +30,21 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import { formatINR } from '@/lib/format';
+import { calculateResultsAnalytics } from '@/lib/analytics-utils';
+import { formatReadableDate } from '@/lib/due-date-engine';
+import { CustomerDetailsModal } from '@/components/CustomerDetailsModal';
 
 type TabKey = QueueTab;
 
 export default function DashboardPage() {
   const router = useRouter();
-  const { services, customers, assets, business, isDatabaseMode, isLoadingDb, isLoaded, dbError, reloadFromDb } = useRenewalDesk();
+  const { services: schedules, serviceHistory, customers, assets, business, isLoaded } = useRenewalDesk();
   const { user, business: authBiz, isConfigured, isLoading: isAuthLoading, authError } = useAuth();
-  const [activeTab, setActiveTab] = useState<TabKey>('OVERDUE');
+  const [selectedTab, setActiveTab] = useState<TabKey | null>(null);
+  const [selectedId,setSelectedId] = useState<string | null>(null);
+  const selected = customers.find(c=>c.id===selectedId) ?? null;
+  const byCustomer = new Map(customers.map(c=>[c.id,c]));
+  const services = schedules.filter(s=>byCustomer.has(s.customerId));
   const [searchQuery, setSearchQuery] = useState('');
   const [showAddModal, setShowAddModal] = useState(false);
   const [billingUsage, setBillingUsage] = useState<any>(null);
@@ -62,10 +69,16 @@ export default function DashboardPage() {
   const overdueServices = services.filter(s => s.urgency === 'OVERDUE' && s.followUpStatus !== 'COMPLETED');
   const todayServices = services.filter(s => s.urgency === 'DUE_TODAY' && s.followUpStatus !== 'COMPLETED');
   const weekServices = services.filter(s => s.urgency === 'DUE_THIS_WEEK' && s.followUpStatus !== 'COMPLETED');
-  const completedServices = services.filter(s => s.followUpStatus === 'COMPLETED');
-
-  // Total recovered revenue from completed services
-  const recoveredRevenue = completedServices.reduce((sum, s) => sum + (s.serviceAmount || 0), 0);
+  const activeTab = selectedTab ?? (overdueServices.length ? 'OVERDUE' : todayServices.length ? 'TODAY' : weekServices.length ? 'WEEK' : 'ALL');
+  // Completed visits are immutable history. The schedule now represents a different visit.
+  const {completedRecordsInPeriod: completedServices,confirmedRevenue: recoveredRevenue} =
+    calculateResultsAnalytics({customers, services, serviceHistory, period:'ALL_TIME'});
+  const query = searchQuery.trim().toLowerCase();
+  const history = completedServices.filter(record=>{
+    const c = byCustomer.get(record.customerId);
+    return !query || [c?.name,c?.phone,c?.locality,c?.address,c?.city,record.serviceName]
+      .some(value=>value?.toLowerCase().includes(query));
+  }).sort((a,b)=>b.serviceDate.localeCompare(a.serviceDate));
   const potentialRecoverableRevenue = [...overdueServices, ...todayServices, ...weekServices].reduce(
     (sum, s) => sum + (s.serviceAmount || 0), 0
   );
@@ -75,7 +88,7 @@ export default function DashboardPage() {
     if (activeTab === 'OVERDUE') return s.urgency === 'OVERDUE' && s.followUpStatus !== 'COMPLETED';
     if (activeTab === 'TODAY') return s.urgency === 'DUE_TODAY' && s.followUpStatus !== 'COMPLETED';
     if (activeTab === 'WEEK') return s.urgency === 'DUE_THIS_WEEK' && s.followUpStatus !== 'COMPLETED';
-    if (activeTab === 'COMPLETED') return s.followUpStatus === 'COMPLETED';
+    if (activeTab === 'COMPLETED') return false;
     return s.followUpStatus !== 'COMPLETED';
   });
 
@@ -139,10 +152,25 @@ export default function DashboardPage() {
         <QueueStats active={activeTab} onChange={setActiveTab} currency={business.currency}
           counts={[overdueServices.length,todayServices.length,weekServices.length,completedServices.length]} amount={recoveredRevenue}/>
         <div className="rd-queue">
-          <QueueHeader active={activeTab} count={filtered.length} search={searchQuery} setSearch={setSearchQuery} all={()=>setActiveTab('ALL')}/>
+          <QueueHeader history={activeTab==='COMPLETED'} active={activeTab} count={activeTab==='COMPLETED'?history.length:filtered.length} search={searchQuery} setSearch={setSearchQuery} all={()=>setActiveTab('ALL')}/>
           {/* List Content */}
           <div className="divide-y divide-gray-100">
-            {filtered.length > 0 ? (
+            {activeTab==='COMPLETED' ? <>
+              <div className="rd-history-total">
+                <span>Completed visits · All time</span>
+                <Link href="/results">View results →</Link>
+              </div>
+              {history.map(record=>{
+                const customer=byCustomer.get(record.customerId);
+                return <div className="rd-history-line" key={record.id}>
+                  <div>{customer ? <button type="button" onClick={()=>setSelectedId(customer.id)}>{customer.name}</button> : <b>Archived customer</b>}
+                    <p>{record.serviceName}</p></div>
+                  <time dateTime={record.serviceDate}>{formatReadableDate(record.serviceDate)}</time>
+                  <b>{business.currency}{formatINR(Number(record.feeCharged))}</b>
+                </div>;
+              })}
+              {!history.length && <p className="p-6">{query?'No matching visits.':'No completed visits yet.'}</p>}
+            </> : filtered.length > 0 ? (
               filtered.map((service) => {
                 const customer = customers.find(c => c.id === service.customerId);
                 const asset = assets.find(a => a.id === service.assetId);
@@ -229,6 +257,7 @@ export default function DashboardPage() {
         )}
       </div>
 
+      <CustomerDetailsModal key={selectedId} customer={selected} isOpen={!!selected} onClose={()=>setSelectedId(null)}/>
       <AddCustomerModal
         isOpen={showAddModal}
         onClose={() => {
