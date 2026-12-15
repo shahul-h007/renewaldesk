@@ -18,7 +18,7 @@ async function tour(page:Page) {
   };
   await page.goto('/demo');
   await page.locator('.rd-guide-link:enabled').waitFor();
-  await page.locator('.rd-queue button', {hasText:'WhatsApp'}).first().waitFor();
+  await page.locator('.rd-queue').getByRole('button', {name:'WhatsApp',exact:true}).first().waitFor();
   const before=await page.locator('.rd-stats').innerText();
   const writes:string[]=[];
   page.on('request',req=>{

@@ -56,7 +56,7 @@ const INITIAL_DEMO_ASSETS: Asset[] = [
   { id: 'a-3', customerId: 'c-3', name: 'Mitsubishi Heavy Industries 5-Star Split AC', capacity: '2.0 Ton', location: 'Consultation Room', model: 'SRK20CRS-S6' },
   { id: 'a-4', customerId: 'c-4', name: 'Panasonic Twin Cool Split AC', capacity: '1.5 Ton', location: 'Master Bedroom', model: 'CS-KU18WKYXF' },
   { id: 'a-5', customerId: 'c-5', name: 'LG Dual Inverter Split AC', capacity: '1.5 Ton', location: 'Dining Area', model: 'RS-Q19ENZE' },
-  { id: 'a-6', customerId: 'c-6', name: 'Carrier Em陞鈴ia Split AC', capacity: '1.5 Ton', location: 'Home Office', model: 'CAI18ER3R30F0' },
+  { id: 'a-6', customerId: 'c-6', name: 'Carrier Split AC', capacity: '1.5 Ton', location: 'Home Office', model: 'CAI18ER3R30F0' },
   { id: 'a-7', customerId: 'c-7', name: 'Blue Star Inverter Split AC', capacity: '2.0 Ton', location: 'Conference Room', model: 'IC524DATU' },
   { id: 'a-8', customerId: 'c-8', name: 'Hitachi Shizen Split AC', capacity: '1.5 Ton', location: 'Drawing Room', model: 'RAU518HTE' },
 ];
