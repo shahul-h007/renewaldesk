@@ -1,7 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert';
-import { createClient } from '@supabase/supabase-js';
 import {
   parseCSVText,
   sanitizeCsvCell,
@@ -16,25 +15,10 @@ import {
   resetMemoryRateLimitStore,
 } from '../lib/rate-limiter';
 
-// Load .env.local into process.env if present
-const envPath = path.resolve(process.cwd(), '.env.local');
-if (fs.existsSync(envPath)) {
-  const envContent = fs.readFileSync(envPath, 'utf8');
-  for (const line of envContent.split('\n')) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith('#')) continue;
-    const idx = trimmed.indexOf('=');
-    if (idx !== -1) {
-      const key = trimmed.slice(0, idx).trim();
-      const val = trimmed.slice(idx + 1).trim();
-      process.env[key] = val;
-    }
-  }
-}
-
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+// Simulate an unreachable store without using developer or CI credentials.
+delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+delete process.env.UPSTASH_REDIS_REST_URL;
+delete process.env.UPSTASH_REDIS_REST_TOKEN;
 
 const ALL_14_TABLES = [
   'businesses',
@@ -279,59 +263,8 @@ async function runSecurityTests() {
   );
   console.log('  ✔ User-level trial abuse limit verified in start_free_trial RPC');
 
-  // =====================================================================
-  // SUITE 6: Live Supabase Tenant Isolation on Billing & RPCs (if available)
-  // =====================================================================
-  if (supabaseUrl && supabaseAnonKey) {
-    console.log('\n--- SUITE 6: Live Supabase Billing Write & RPC Restriction Check ---');
-    const anonClient = createClient(supabaseUrl, supabaseAnonKey);
-
-    // 1. Direct write to business_subscriptions by anon/client should fail
-    const { error: writeSubErr } = await anonClient
-      .from('business_subscriptions')
-      .insert({
-        business_id: '00000000-0000-0000-0000-000000000000',
-        plan_id: 'pro_monthly',
-        status: 'active',
-      });
-    assert(
-      writeSubErr !== null,
-      'Direct client insert into business_subscriptions must be rejected by PostgreSQL RLS/permissions.'
-    );
-    console.log(`  ✔ Direct client insert into business_subscriptions rejected (${writeSubErr?.message || 'RLS denied'})`);
-
-    // 2. Direct write to payment_transactions by anon/client should fail
-    const { error: writeTxErr } = await anonClient
-      .from('payment_transactions')
-      .insert({
-        business_id: '00000000-0000-0000-0000-000000000000',
-        amount: 499900,
-        status: 'captured',
-      });
-    assert(
-      writeTxErr !== null,
-      'Direct client insert into payment_transactions must be rejected by PostgreSQL RLS/permissions.'
-    );
-    console.log(`  ✔ Direct client insert into payment_transactions rejected (${writeTxErr?.message || 'RLS denied'})`);
-
-    // 3. Calling claim_founding_lifetime_slot directly as client should fail
-    const { error: rpcErr } = await anonClient.rpc('claim_founding_lifetime_slot', {
-      p_business_id: '00000000-0000-0000-0000-000000000000',
-      p_payment_transaction_id: '00000000-0000-0000-0000-000000000000',
-      p_razorpay_payment_id: 'pay_fake_exploit',
-      p_amount_paid: 4999,
-      p_notes: 'Exploit attempt',
-      p_payment_time: new Date().toISOString(),
-    });
-    assert(
-      rpcErr !== null,
-      'Direct client call to claim_founding_lifetime_slot must be rejected.'
-    );
-    console.log(`  ✔ Direct client call to claim_founding_lifetime_slot rejected (${rpcErr?.message || 'Permission denied'})`);
-  }
-
   console.log('\n================================================================');
-  console.log('   🎉 ALL 6 SECURITY HARDENING TEST SUITES PASSED (100%)');
+  console.log('   All five local security suites passed. Live billing checks run with npm run test:integration.');
   console.log('================================================================\n');
 }
 

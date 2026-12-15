@@ -3,7 +3,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 process.chdir(fileURLToPath(new URL('..',import.meta.url)));
-const live = ['customer-multi-tenant-isolation.test.ts','live-e2e-workflow.test.ts'];
+const live = ['billing-access.integration.test.ts','customer-multi-tenant-isolation.test.ts','live-e2e-workflow.test.ts'];
 const files = readdirSync('test').filter(f=>f.endsWith('.test.ts')).sort();
 const local = files.filter(f=>!live.includes(f));
 const integration = process.argv.includes('--integration');

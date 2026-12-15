@@ -1,6 +1,6 @@
 # RenewalDesk tests
 
-Run commands from the repository root using Node 20 or newer. Start with `npm ci` to install the locked dependencies.
+Run commands from the repository root using Node 24. Start with `npm ci` to install the locked dependencies.
 
 | Command | Coverage |
 | --- | --- |
@@ -11,7 +11,7 @@ Run commands from the repository root using Node 20 or newer. Start with `npm ci
 | `npm run build` | Type-check and build the production app. |
 | `npm run test:browser` | Exercise the public demo tutorial at 320, 390, 768 and 1440 pixels. |
 | `npm run test:viewport` | Check eight public routes at six sizes, plus eight workspace routes when a test session is supplied. |
-| `npm run test:integration` | Run the two live Supabase suites against a disposable test environment. |
+| `npm run test:integration` | Run the three live Supabase suites against a disposable test environment. |
 
 ## Browser checks
 
@@ -36,6 +36,6 @@ The old lesson engine and positioning tests cover legacy utilities. The active t
 
 ## Tests that require separate services
 
-The [isolation](customer-multi-tenant-isolation.test.ts) and [end-to-end](live-e2e-workflow.test.ts) suites create accounts and data. Configure a disposable Supabase project in `.env.local`, review the scripts and set `RD_TEST_WORKSPACE=disposable` before invoking the integration command. The local runner reports these separately.
+The [billing access](billing-access.integration.test.ts) suite checks database permissions. The [isolation](customer-multi-tenant-isolation.test.ts) and [end-to-end](live-e2e-workflow.test.ts) suites create accounts and data. Configure a disposable Supabase project in `.env.local`, review the scripts and set `RD_TEST_WORKSPACE=disposable` before invoking the integration command. The local runner reports these separately.
 
 Additional diagnostics cover [connectivity](check-live-connection.ts), [billing providers](check-billing-db-and-razorpay.ts), [category seeding](verify-remote-category-seeding.ts), [readiness](production-readiness-audit.ts) and [live smoke testing](../scripts/live-production-smoke-test.ts). Review the target environment and side effects before use. These scripts can access remote data, create records or perform cleanup. They run separately from the default tests.
