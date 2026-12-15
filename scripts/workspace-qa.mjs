@@ -53,6 +53,11 @@ async function navigate(browser,width){
   await p.route('**/*',route=>{
     const u=new URL(route.request().url());
     if([origin,app].includes(u.origin))return route.continue();
+    // Let the browser navigate, but never transmit the fixture number or draft.
+    if(u.origin==='https://api.whatsapp.com' && u.pathname==='/send' &&
+        route.request().isNavigationRequest() && route.request().method()==='GET'){
+      return route.fulfill({status:200,contentType:'text/html',body:'<h1>Local WhatsApp destination</h1>'});
+    }
     return route.abort();
   });
   const button=name=>p.getByRole('button',{name,exact:true});
@@ -105,23 +110,28 @@ async function navigate(browser,width){
     const text='നമസ്കാരം 👋\nService ₹1,200 & 50% + #2?';
     await draft.fill(text);
     const direct=dlg.getByRole('link',{name:'Open WhatsApp',exact:true});
-    const href='whatsapp://send?phone=919847123456&text='+encodeURIComponent(text);
-    assert.equal(await direct.getAttribute('href'),href);
-    assert.equal(await direct.getAttribute('target'),null);
-    const alternate=dlg.getByRole('link',{name:mobile?'Try browser link':'Use WhatsApp Web'});
-    const expected=mobile?'https://wa.me/919847123456?text=':'https://web.whatsapp.com/send?phone=919847123456&text=';
-    assert.equal(await alternate.getAttribute('href'),expected+encodeURIComponent(text));
-    await direct.evaluate(el=>el.addEventListener('click',event=>{
-      event.preventDefault();
-      el.dataset.tapped='true';
-    },{once:true}));
-    if(mobile)await direct.tap();else await direct.click();
-    assert.equal(await direct.getAttribute('data-tapped'),'true');
-    await button('Mark contacted').waitFor();
-    assert.equal(await draft.inputValue(),text);
-    assert.deepEqual(writes,[]);
-    await close();
-    console.log('Passed WhatsApp link and draft checks',width);
+    const chatUrl='https://api.whatsapp.com/send?phone=919847123456&text=';
+    async function checkHandoff(from, message) {
+      const expected=chatUrl+encodeURIComponent(message);
+      assert.equal(await direct.getAttribute('href'),expected);
+      assert.equal(await direct.getAttribute('target'),null);
+      const alternate=dlg.getByRole('link',{name:mobile?'Try app directly':'Use WhatsApp Web'});
+      const prefix=mobile?'whatsapp://send?phone=':'https://web.whatsapp.com/send?phone=';
+      assert.equal(await alternate.getAttribute('href'),prefix+'919847123456&text='+encodeURIComponent(message));
+      await button('Mark contacted').waitFor();
+      if(mobile)await direct.tap();else await direct.click();
+      await p.getByRole('heading',{name:'Local WhatsApp destination'}).waitFor();
+      assert.equal(p.url(),expected);
+      assert.equal(new URL(p.url()).searchParams.get('text'),message);
+      assert.equal(p.context().pages().length,1);
+      await p.goBack();
+      await p.waitForURL(app+from);
+      await p.locator('main:not(:has(.animate-pulse))').waitFor();
+      if(await dlg.isVisible())await close();
+      assert.deepEqual(writes,[]);
+      console.log('Passed same-tab WhatsApp navigation and return',from,width);
+    }
+    await checkHandoff('/dashboard',text);
     await button('More actions').click();
     await p.getByRole('button',{name:width<1280?'Mark Completed & Set Next Due Date':'Completed',exact:true}).click();
     await dlg.getByText('Mark Service Completed').waitFor();
@@ -140,8 +150,7 @@ async function navigate(browser,width){
     await menu('customers');
     if(width<1280)await button('WhatsApp').click();
     else await p.getByTitle('WhatsApp Customer',{exact:true}).click();
-    assert.ok((await direct.getAttribute('href')).startsWith('whatsapp://send?phone=919847123456&text='));
-    await close();
+    await checkHandoff('/customers','Hi Test Customer, your service is due.');
     await button('More customer options').click();
     await button('View / Edit Details').click();
     await dlg.getByRole('button',{name:'Edit',exact:true}).waitFor();

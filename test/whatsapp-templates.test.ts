@@ -233,6 +233,7 @@ async function main() {
   const draft = 'നമസ്കാരം 👋\nAC service ₹1,200 & 50% + #2? Dinner=7:30';
   const links = whatsappDestinations('09847123456', draft);
   assert(links);
+  assert.strictEqual(links.chat, 'https://api.whatsapp.com/send?phone=919847123456&text=' + encodeURIComponent(draft));
   assert(links.app.startsWith('whatsapp://send?phone=919847123456&text='));
   assert(links.web.startsWith('https://web.whatsapp.com/send?phone=919847123456&text='));
   for (const href of Object.values(links)) {

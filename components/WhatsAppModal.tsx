@@ -55,7 +55,6 @@ function ReminderDraft({ onClose, customer, asset, service, sample }: WhatsAppMo
     compose(preferred?.templateText || 'Hi {{customer_name}}, this is {{business_name}}.'));
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState(false);
-  const [attempted, setAttempted] = useState(false);
   const links = sample ? null : whatsappDestinations(customer.phone, messageText);
   const mobile = typeof navigator !== 'undefined' &&
     (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
@@ -78,7 +77,6 @@ function ReminderDraft({ onClose, customer, asset, service, sample }: WhatsAppMo
     }
     setCopyError(false);
     setCopied(true);
-    if (!sample) setAttempted(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
@@ -152,7 +150,7 @@ function ReminderDraft({ onClose, customer, asset, service, sample }: WhatsAppMo
               </div>
             </div>
             <p className="text-[11px] text-gray-500 mt-1.5">
-              {sample ? 'This draft stays in the demo.' : service?.followUpStatus !== 'NOT_CONTACTED' ? 'Review and send in WhatsApp.' : 'Review and send in WhatsApp. Return here to mark the customer contacted.'}
+              {sample ? 'This draft stays in the demo.' : service?.followUpStatus !== 'NOT_CONTACTED' ? 'Review and send in WhatsApp.' : 'Tap Open app if prompted. After sending, return here and choose Mark contacted.'}
             </p>
           </div>
         </div>
@@ -167,15 +165,15 @@ function ReminderDraft({ onClose, customer, asset, service, sample }: WhatsAppMo
             </button>
             {sample ? <button type="button" className="rd-chat-primary" onClick={confirmContact}>
               <Send size={16}/>Simulate sending
-            </button> : links && <a className="rd-chat-primary" href={links.app}
-              onClick={()=>setAttempted(true)}>
+            </button> : links && <a className="rd-chat-primary" href={links.chat} referrerPolicy="no-referrer">
               <MessageSquare size={17}/>Open WhatsApp
             </a>}
           </div>
           {links && <div className="rd-chat-options">
-            <a href={mobile ? links.browser : links.web} target="_blank" rel="noopener noreferrer"
-              onClick={()=>setAttempted(true)}>{mobile ? 'Try browser link' : 'Use WhatsApp Web'}</a>
-            {attempted && service?.followUpStatus==='NOT_CONTACTED' &&
+            <a href={mobile ? links.app : links.web} referrerPolicy="no-referrer">
+              {mobile ? 'Try app directly' : 'Use WhatsApp Web'}
+            </a>
+            {service?.followUpStatus==='NOT_CONTACTED' &&
               <button type="button" onClick={confirmContact}><Check size={16}/>Mark contacted</button>}
           </div>}
         </div>

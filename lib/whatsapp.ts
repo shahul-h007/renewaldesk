@@ -309,6 +309,7 @@ export function whatsappDestinations(phone: string, message: string) {
   const encoded = encodeURIComponent(message);
   const query = `phone=${number}&text=${encoded}`;
   return {
+    chat: `https://api.whatsapp.com/send?${query}`,
     app: `whatsapp://send?${query}`,
     web: `https://web.whatsapp.com/send?${query}`,
     browser: `https://wa.me/${number}?text=${encoded}`,
