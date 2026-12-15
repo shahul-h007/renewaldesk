@@ -13,7 +13,7 @@ const token=['header','payload','local'].map(s=>Buffer.from(s).toString('base64u
 const member={business_id:business.id,user_id:user.id,role:'owner',business};
 const tables={
   profiles:[],business_members:[member],businesses:[business],
-  customers:[{id:'customer-test',name:'Test Customer',phone:'0000000000',address:'Test city'}],
+  customers:[{id:'customer-test',name:'Test Customer',phone:'09847123456',address:'Test city'}],
   assets:[{id:'asset-test',asset_type:'Office AC',customer_id:'customer-test'}],
   service_types:[{id:'type-test',name:'Filter service',interval_unit:'MONTHS',interval_value:6,typical_fee:800,is_active:true}],
   service_schedules:[{id:'schedule-test',customer_id:'customer-test',asset_id:'asset-test',service_name:'Filter service',last_service_date:'2023-01-10',next_due_date:'2023-07-10',interval_unit:'MONTHS',interval_value:6}],
@@ -45,7 +45,8 @@ const server=createServer((req,res)=>{
   return send(req.headers.accept?.includes('vnd.pgrst.object')?rows[0]||null:rows);
 });
 async function navigate(browser,width){
-  const p=await browser.newPage({baseURL:app,viewport:{width,height:850},hasTouch:width<900});
+  const p=await browser.newPage({baseURL:app,viewport:{width,height:850},hasTouch:width<900,
+    ...(width<900 ? {userAgent:'Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36 Chrome/141.0.0.0 Mobile Safari/537.36'} : {})});
   p.setDefaultTimeout(10000);
   const errors=[];
   p.on('pageerror',err=>{errors.push(err.message);console.log('Page error',err.message.slice(0,160))});
@@ -97,7 +98,30 @@ async function navigate(browser,width){
       await close();
     };
     await open('Add customer','Add New Customer');
-    await open('WhatsApp','WhatsApp Follow-up');
+    // Inspect the user-initiated handoff without launching any messaging app.
+    await button('WhatsApp').click();
+    const draft=dlg.getByLabel('Reminder message');
+    assert.equal(await draft.inputValue(),'Hi Test Customer, your service is due.');
+    const text='നമസ്കാരം 👋\nService ₹1,200 & 50% + #2?';
+    await draft.fill(text);
+    const direct=dlg.getByRole('link',{name:'Open WhatsApp',exact:true});
+    const href='whatsapp://send?phone=919847123456&text='+encodeURIComponent(text);
+    assert.equal(await direct.getAttribute('href'),href);
+    assert.equal(await direct.getAttribute('target'),null);
+    const alternate=dlg.getByRole('link',{name:mobile?'Try browser link':'Use WhatsApp Web'});
+    const expected=mobile?'https://wa.me/919847123456?text=':'https://web.whatsapp.com/send?phone=919847123456&text=';
+    assert.equal(await alternate.getAttribute('href'),expected+encodeURIComponent(text));
+    await direct.evaluate(el=>el.addEventListener('click',event=>{
+      event.preventDefault();
+      el.dataset.tapped='true';
+    },{once:true}));
+    if(mobile)await direct.tap();else await direct.click();
+    assert.equal(await direct.getAttribute('data-tapped'),'true');
+    await button('Mark contacted').waitFor();
+    assert.equal(await draft.inputValue(),text);
+    assert.deepEqual(writes,[]);
+    await close();
+    console.log('Passed WhatsApp link and draft checks',width);
     await button('More actions').click();
     await p.getByRole('button',{name:width<1280?'Mark Completed & Set Next Due Date':'Completed',exact:true}).click();
     await dlg.getByText('Mark Service Completed').waitFor();
@@ -114,6 +138,10 @@ async function navigate(browser,width){
     await button('All Time').click();
     assert.match(await p.locator('main').innerText(),/1,550/);
     await menu('customers');
+    if(width<1280)await button('WhatsApp').click();
+    else await p.getByTitle('WhatsApp Customer',{exact:true}).click();
+    assert.ok((await direct.getAttribute('href')).startsWith('whatsapp://send?phone=919847123456&text='));
+    await close();
     await button('More customer options').click();
     await button('View / Edit Details').click();
     await dlg.getByRole('button',{name:'Edit',exact:true}).waitFor();
@@ -157,6 +185,10 @@ async function navigate(browser,width){
     await p.getByRole('link',{name:'Open dashboard',exact:true}).click();
     await p.waitForURL(app+'/dashboard');
     await p.goto('/demo');
+    await p.getByRole('button',{name:'WhatsApp',exact:true}).first().click();
+    await button('Simulate sending').waitFor();
+    assert.equal(await dlg.getByRole('link').count(),0);
+    await close();
     await p.getByRole('link',{name:'Open my dashboard'}).click();
     await p.waitForURL(app+'/dashboard');
     await button('Test Customer').waitFor();

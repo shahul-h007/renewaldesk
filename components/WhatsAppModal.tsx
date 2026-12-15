@@ -2,11 +2,10 @@
 
 import { ActionDialog } from './ui/ActionDialog';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Customer, Asset, ServiceRecord } from '@/lib/types';
 import { useRenewalDesk } from '@/lib/store';
-import { interpolateTemplate, generateWhatsAppLink } from '@/lib/whatsapp';
-import { formatReadableDate } from '@/lib/due-date-engine';
+import { interpolateTemplate, whatsappDestinations } from '@/lib/whatsapp';
 import { getCategoryMetadata } from '@/lib/catalog-presets';
 import { X, Send, Copy, Check, MessageSquare } from 'lucide-react';
 
@@ -19,69 +18,53 @@ interface WhatsAppModalProps {
   sample?: { templates: import('@/lib/types').WhatsAppTemplate[]; business: import('@/lib/types').BusinessProfile; contacted: () => void };
 }
 
-export function WhatsAppModal({ isOpen, onClose, customer, asset, service, sample }: WhatsAppModalProps) {
+export function WhatsAppModal(props: WhatsAppModalProps) {
+  if (!props.isOpen || !props.customer) return null;
+  return <ReminderDraft key={JSON.stringify([props.customer.id, props.service?.id, !!props.sample])}
+    {...props} customer={props.customer}/>;
+}
+
+function ReminderDraft({ onClose, customer, asset, service, sample }: WhatsAppModalProps & { customer: Customer }) {
   const store = useRenewalDesk();
   const { templates, business } = sample || store;
-  const markContacted = (id: string) => {
-    if (sample) sample.contacted();
-    else store.updateFollowUpStatus(id, 'CONTACTED');
-  };
-  const [selectedTemplateId, setSelectedTemplateId] = useState<string>('');
-  const [messageText, setMessageText] = useState<string>('');
+  const type = service?.urgency === 'OVERDUE' ? 'OVERDUE'
+    : service?.urgency === 'DUE_TODAY' ? 'DUE_TODAY' : 'DUE_SOON';
+  const preferred = service && (templates.find(t=>t.type === type)
+    || templates.find(t=>t.type !== 'CUSTOM') || templates[0]);
+
+  function compose(text: string) {
+    return interpolateTemplate(text, {
+      customer_name: customer.name,
+      service_name: service?.serviceName,
+      asset_name: asset
+        ? `${asset.name}${asset.capacity ? ` (${asset.capacity})` : ''}`
+        : getCategoryMetadata(business.industry).assetLabel,
+      due_date: service?.nextDueDate,
+      business_name: business.name,
+      business_phone: business.phone,
+      phone: business.phone,
+      booking_date: service?.bookingDate,
+      next_due_date: service?.nextDueDate,
+    }, { category: business.industry });
+  }
+
+  // Initialise once. Returning from WhatsApp may refresh the auth session and
+  // reload the store, which should never overwrite a manually edited draft.
+  const [selectedTemplateId, setSelectedTemplateId] = useState(preferred?.id ?? '');
+  const [messageText, setMessageText] = useState(() =>
+    compose(preferred?.templateText || 'Hi {{customer_name}}, this is {{business_name}}.'));
   const [copied, setCopied] = useState(false);
-  const [copyError,setCopyError] = useState(false);
+  const [copyError, setCopyError] = useState(false);
+  const [attempted, setAttempted] = useState(false);
+  const links = sample ? null : whatsappDestinations(customer.phone, messageText);
+  const mobile = typeof navigator !== 'undefined' &&
+    (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 
-  useEffect(() => {
-    setCopyError(false);
-    setCopied(false);
-    if (!service || !templates.length) return;
-
-    // Pick best default template based on service urgency, avoiding custom templates in automatic selection
-    let defaultTpl = templates.find(t => {
-      if (service.urgency === 'OVERDUE') return t.type === 'OVERDUE';
-      if (service.urgency === 'DUE_TODAY') return t.type === 'DUE_TODAY';
-      return t.type === 'DUE_SOON';
-    }) || templates.find(t => t.type !== 'CUSTOM') || templates[0];
-
-    setSelectedTemplateId(defaultTpl.id);
-  }, [service, templates]);
-
-  useEffect(() => {
-    if (!customer || !service || !selectedTemplateId) return;
-    const tpl = templates.find(t => t.id === selectedTemplateId);
-    if (!tpl) return;
-
-    const populated = interpolateTemplate(
-      tpl.templateText,
-      {
-        customer_name: customer.name,
-        service_name: service.serviceName,
-        asset_name: asset
-          ? `${asset.name}${asset.capacity ? ` (${asset.capacity})` : ''}`
-          : getCategoryMetadata(business.industry).assetLabel,
-        due_date: service.nextDueDate,
-        business_name: business.name,
-        business_phone: business.phone,
-        phone: business.phone,
-        booking_date: service.bookingDate,
-        next_due_date: service.nextDueDate,
-      },
-      { category: business.industry }
-    );
-
-    setMessageText(populated);
-  }, [selectedTemplateId, customer, asset, service, templates, business]);
-
-  if (!isOpen || !customer || !service) return null;
-
-  const handleOpenWhatsApp = () => {
-    if (!sample) {
-      const link = generateWhatsAppLink(customer.phone, messageText);
-      window.open(link, '_blank', 'noopener,noreferrer');
-    }
-    // Auto mark as CONTACTED if currently NOT_CONTACTED
-    if (service.followUpStatus === 'NOT_CONTACTED') {
-      markContacted(service.id);
+  const confirmContact = () => {
+    if (service?.followUpStatus === 'NOT_CONTACTED') {
+      if (sample) sample.contacted();
+      else store.updateFollowUpStatus(service.id, 'CONTACTED');
     }
     onClose();
   };
@@ -95,9 +78,7 @@ export function WhatsAppModal({ isOpen, onClose, customer, asset, service, sampl
     }
     setCopyError(false);
     setCopied(true);
-    if (!sample && service.followUpStatus === 'NOT_CONTACTED') {
-      markContacted(service.id);
-    }
+    if (!sample) setAttempted(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
@@ -127,8 +108,7 @@ export function WhatsAppModal({ isOpen, onClose, customer, asset, service, sampl
 
         {/* Modal Body */}
         <div className="p-6 overflow-y-auto space-y-5">
-          {/* Template Selector */}
-          <div>
+          {service && templates.length > 0 && <div>
             <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-2">
               Choose Reminder Template
             </label>
@@ -136,7 +116,11 @@ export function WhatsAppModal({ isOpen, onClose, customer, asset, service, sampl
               {templates.map(tpl => (
                 <button
                   key={tpl.id}
-                  onClick={() => setSelectedTemplateId(tpl.id)}
+                  onClick={() => {
+                    setSelectedTemplateId(tpl.id);
+                    setMessageText(compose(tpl.templateText));
+                    setCopied(false);
+                  }}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                     selectedTemplateId === tpl.id
                       ? 'bg-blue-600 text-white shadow-sm'
@@ -147,7 +131,7 @@ export function WhatsAppModal({ isOpen, onClose, customer, asset, service, sampl
                 </button>
               ))}
             </div>
-          </div>
+          </div>}
 
           {/* WhatsApp Preview Box */}
           <div>
@@ -161,48 +145,39 @@ export function WhatsAppModal({ isOpen, onClose, customer, asset, service, sampl
                 </p>
                 <textarea
                   aria-label="Reminder message" value={messageText}
-                  onChange={(e) => setMessageText(e.target.value)}
+                  onChange={(e) => { setMessageText(e.target.value); setCopied(false); }}
                   rows={6}
                   className="w-full text-sm text-gray-800 bg-transparent border-0 focus:ring-0 resize-none p-0 outline-none leading-relaxed font-sans"
                 />
-                <div className="text-[10px] text-gray-400 text-right font-mono flex items-center justify-end gap-1">
-                  <span>09:41 AM</span>
-                  <span className="text-blue-500">✓✓</span>
-                </div>
               </div>
             </div>
             <p className="text-[11px] text-gray-500 mt-1.5">
-              {sample ? 'This draft stays in the demo.' : 'Edit the text above, then review and send it in WhatsApp.'}
+              {sample ? 'This draft stays in the demo.' : service?.followUpStatus !== 'NOT_CONTACTED' ? 'Review and send in WhatsApp.' : 'Review and send in WhatsApp. Return here to mark the customer contacted.'}
             </p>
           </div>
         </div>
 
-        {/* Modal Footer */}
-        {copyError && <p role="alert" className="p-2 text-red-700">Select the message and copy it manually.</p>}
-        <div className="rd-message-actions px-6 py-4 bg-gray-50 border-t border-gray-200 flex items-center justify-between">
-          <button
-            onClick={handleCopy}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium text-gray-700 bg-white border border-gray-300 hover:bg-gray-100 transition-colors"
-          >
-            {copied ? <Check className="w-3.5 h-3.5 text-green-600" /> : <Copy className="w-3.5 h-3.5 text-gray-500" />}
-            {copied ? 'Copied!' : 'Copy Text'}
-          </button>
-
-          <div className="flex items-center gap-3">
-            <button
-              onClick={onClose}
-              className="px-4 py-2 text-xs font-medium text-gray-600 hover:text-gray-900"
-            >
-              Cancel
+        <div className="rd-chat-footer">
+          {copyError && <p role="alert">Select the message and copy it manually.</p>}
+          {!sample && !links && <p role="alert">Check the phone number in Customers. Enter 10 digits for India or include the international calling code.</p>}
+          <div className="rd-chat-actions">
+            <button type="button" onClick={handleCopy}>
+              {copied ? <Check size={16}/> : <Copy size={16}/>}
+              {copied ? 'Copied!' : 'Copy text'}
             </button>
-            <button
-              onClick={handleOpenWhatsApp}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs font-semibold text-white bg-[#25D366] hover:bg-[#128C7E] shadow-sm transition-all"
-            >
-              <Send className="w-4 h-4" />
-              {sample ? 'Simulate sending' : 'Open WhatsApp'}
-            </button>
+            {sample ? <button type="button" className="rd-chat-primary" onClick={confirmContact}>
+              <Send size={16}/>Simulate sending
+            </button> : links && <a className="rd-chat-primary" href={links.app}
+              onClick={()=>setAttempted(true)}>
+              <MessageSquare size={17}/>Open WhatsApp
+            </a>}
           </div>
+          {links && <div className="rd-chat-options">
+            <a href={mobile ? links.browser : links.web} target="_blank" rel="noopener noreferrer"
+              onClick={()=>setAttempted(true)}>{mobile ? 'Try browser link' : 'Use WhatsApp Web'}</a>
+            {attempted && service?.followUpStatus==='NOT_CONTACTED' &&
+              <button type="button" onClick={confirmContact}><Check size={16}/>Mark contacted</button>}
+          </div>}
         </div>
       </div>
     </ActionDialog>

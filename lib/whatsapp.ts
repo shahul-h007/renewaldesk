@@ -224,23 +224,22 @@ export function validateTemplate(template: string): TemplateValidationResult {
   };
 }
 
-/**
- * Sanitizes phone numbers for wa.me link.
- * Handles Indian numbers (10 digits -> 91XXXXXXXXXX), +91 prefixes, leading zeroes.
- */
+/** Keep explicit country codes. Bare ten-digit numbers are Indian local numbers. */
 export function sanitizeWhatsAppPhone(phone: string | number): string {
-  if (!phone) return '';
-  const digits = String(phone).replace(/\D/g, '');
-  if (digits.length === 10) {
-    return `91${digits}`;
+  const raw = String(phone ?? '').trim();
+  // Reject extensions, multiple numbers, and pasted spreadsheet errors instead of
+  // silently joining digits into a different customer's number.
+  if (!/^\+?[\d\s().-]+$/.test(raw)) return '';
+  const international = raw.startsWith('+') || raw.startsWith('00');
+  let digits = raw.replace(/\D/g, '').replace(/^00/, '');
+  if (!international && /^0?\d{10}$/.test(digits)) {
+    digits = '91' + digits.slice(-10);
   }
-  if (digits.length === 11 && digits.startsWith('0')) {
-    return `91${digits.slice(1)}`;
+  if (digits.startsWith('91')) {
+    digits = digits.replace(/^910(?=\d{10}$)/, '91');
+    if (!/^91[1-9]\d{9}$/.test(digits)) return '';
   }
-  if (digits.length === 12 && digits.startsWith('91')) {
-    return digits;
-  }
-  return digits;
+  return /^[1-9]\d{6,14}$/.test(digits) && (international || digits.length >= 11) ? digits : '';
 }
 
 /**
@@ -303,14 +302,21 @@ export function interpolateTemplate(
   return result;
 }
 
-/**
- * Generates direct wa.me link with URL encoded message.
- * Correctly encodes emojis, Malayalam characters, and line breaks.
- */
+/** Build each destination directly from the same number and single-encoded draft. */
+export function whatsappDestinations(phone: string, message: string) {
+  const number = sanitizeWhatsAppPhone(phone);
+  if (!number) return null;
+  const encoded = encodeURIComponent(message);
+  const query = `phone=${number}&text=${encoded}`;
+  return {
+    app: `whatsapp://send?${query}`,
+    web: `https://web.whatsapp.com/send?${query}`,
+    browser: `https://wa.me/${number}?text=${encoded}`,
+  };
+}
+
 export function generateWhatsAppLink(phone: string, message: string): string {
-  const cleanPhone = sanitizeWhatsAppPhone(phone);
-  const encodedText = encodeURIComponent(message);
-  return `https://wa.me/${cleanPhone}?text=${encodedText}`;
+  return whatsappDestinations(phone, message)?.browser ?? '';
 }
 
 export interface CategorySampleData {

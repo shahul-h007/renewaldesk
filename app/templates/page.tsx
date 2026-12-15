@@ -651,7 +651,7 @@ export default function TemplatesPage() {
                     )}
                   </p>
                   <p className="text-[10px] text-gray-400">
-                    Messages are generated as standard <code className="bg-gray-100 px-1 py-0.5 rounded text-gray-700">wa.me</code> links that open in your device&apos;s WhatsApp app upon clicking.
+                    Open a customer’s chat from Today or Customers. You can edit the reminder before sending it in WhatsApp.
                   </p>
                 </div>
               </CardContent>

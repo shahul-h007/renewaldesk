@@ -4,6 +4,7 @@ import {
   validateTemplate,
   generateWhatsAppLink,
   sanitizeWhatsAppPhone,
+  whatsappDestinations,
   getCategorySampleData,
   SUPPORTED_PLACEHOLDERS,
   DEFAULT_TEMPLATES,
@@ -220,6 +221,26 @@ async function main() {
   assert.strictEqual(sanitizeWhatsAppPhone('09847123456'), '919847123456');
   assert.strictEqual(sanitizeWhatsAppPhone('919847123456'), '919847123456');
   console.log('  ✔ Phone sanitization handles 10-digit Indian numbers, +91, and leading 0');
+
+  assert.strictEqual(sanitizeWhatsAppPhone('0091 98471 23456'), '919847123456');
+  assert.strictEqual(sanitizeWhatsAppPhone('+91 (0) 98471 23456'), '919847123456');
+  assert.strictEqual(sanitizeWhatsAppPhone('00 971 50 1234567'), '971501234567');
+  assert.strictEqual(sanitizeWhatsAppPhone('+65 8123 4567'), '6581234567');
+  for (const invalid of ['', '0000000000', '+91 123', '123456789', '9847123456 ext 3',
+    '1234567890123456', '9847123456 / 9847123457', '9.8471E+09']) {
+    assert.strictEqual(whatsappDestinations(invalid, 'hello'), null);
+  }
+  const draft = 'നമസ്കാരം 👋\nAC service ₹1,200 & 50% + #2? Dinner=7:30';
+  const links = whatsappDestinations('09847123456', draft);
+  assert(links);
+  assert(links.app.startsWith('whatsapp://send?phone=919847123456&text='));
+  assert(links.web.startsWith('https://web.whatsapp.com/send?phone=919847123456&text='));
+  for (const href of Object.values(links)) {
+    const dest = new URL(href);
+    assert.strictEqual(dest.searchParams.get('text'),draft);
+    assert.strictEqual(dest.hash,'');
+  }
+  console.log('  ✔ App and web links preserve the recipient and edited draft');
 
   const sampleLink = generateWhatsAppLink('+91 98471 23456', 'Hello World!\nLine 2 & symbols: ₹ 1,500');
   assert(sampleLink.startsWith('https://wa.me/919847123456?text='));

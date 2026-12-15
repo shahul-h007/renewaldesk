@@ -238,7 +238,7 @@ export default function PrivacyPolicyPage() {
             <div className="flex items-start gap-3">
               <CheckCircle2 className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
               <div>
-                <strong className="text-slate-900">Client-Side WhatsApp Architecture:</strong> RenewalDesk does not connect to the WhatsApp Cloud API or store WhatsApp account credentials. Reminders are generated as standard client-side <code className="bg-slate-100 px-1 py-0.5 rounded text-slate-800 font-mono text-[11px]">wa.me</code> deep links that open your personal or business WhatsApp app only when you click the button.
+                <strong className="text-slate-900">Client-Side WhatsApp Architecture:</strong> RenewalDesk does not connect to the WhatsApp Cloud API or store WhatsApp account credentials. When you select a WhatsApp link, your device passes the phone number and draft to the app or website. You decide whether to send it.
               </div>
             </div>
 

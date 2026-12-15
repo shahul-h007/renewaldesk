@@ -105,10 +105,7 @@ body{background:var(--rd-paper);color:var(--rd-ink)}
 .rd-form-shade::backdrop{background:rgb(15 23 42 / .4)}
 .rd-form-shade [aria-label="Close dialog"]{display:grid;place-items:center;min-height:44px;min-width:44px}
 .rd-form-shade h2,.rd-form-shade p{overflow-wrap:anywhere}
-.rd-form-shade [data-modal]>:first-child,.rd-message-actions{flex-shrink:0}
-.rd-message-actions,.rd-message-actions>div{gap:8px;flex-wrap:wrap}
-.rd-message-actions button{min-height:42px}
-.rd-message-actions button:last-child:not(:first-child){background:#0c744b;color:white}
+.rd-form-shade [data-modal]>:first-child,.rd-chat-footer{flex-shrink:0}
 body:has(dialog[open]),body:has(.rd-form-shade){overflow:hidden}
 
 /* Practice is a single, isolated native dialog. */
@@ -261,9 +258,6 @@ body:has(dialog[open]),body:has(.rd-form-shade){overflow:hidden}
  .rd-form-shade [data-modal]{border-radius:21px 21px 0 0;max-height:96dvh}
  .rd-form-shade [data-modal]>div{padding:14px 16px}
  .rd-form-shade [data-modal]>div:last-child{padding-bottom:calc(14px + env(safe-area-inset-bottom))}
- .rd-message-actions>div{flex:1;justify-content:flex-end}
- .rd-message-actions button{padding:9px 11px}
- .rd-message-actions>div button:first-child{display:none}
  .rd-public-head{width:92%;gap:6px}
  .rd-public-head .rd-cta{min-height:40px;padding:9px 15px}
  .rd-public-head img,.rd-phone-head img{width:31px;height:31px}
@@ -344,3 +338,18 @@ body:has(dialog[open]),body:has(.rd-form-shade){overflow:hidden}
  .rd-history-line>div{width:100%}
 }
 .rd-form-shade:has([data-modal=service-modal]){width:min(96vw,512px)}
+
+.rd-chat-footer{background:#f8fafc;border-top:1px solid var(--rd-line);padding:14px 22px}
+.rd-chat-footer [role=alert]{color:#922d2b;font-size:.92rem;margin-bottom:10px}
+.rd-chat-actions,.rd-chat-options{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}
+.rd-chat-footer :is(a,button){min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-weight:700;font-size:.94rem;border-radius:12px}
+.rd-chat-actions>*{padding:10px 16px;background:white;border:1px solid var(--rd-line)}
+.rd-chat-actions .rd-chat-primary{color:white;background:#08754d;border-color:#08754d}
+.rd-chat-actions .rd-chat-primary:hover{background:#065f40}
+.rd-chat-options{color:#1946d6;margin-top:5px}
+.rd-chat-options :is(a,button){font-size:.88rem}
+.rd-chat-options a{text-decoration:underline;text-underline-offset:3px}
+@media(max-width:420px){
+ .rd-chat-footer :is(a,button){font-size:.84rem;gap:4px}
+ .rd-chat-actions>*{padding:9px 10px;flex:auto}
+}

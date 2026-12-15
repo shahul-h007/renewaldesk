@@ -345,7 +345,7 @@ export default function SettingsPage() {
                   </div>
                   <div className="p-3.5 bg-emerald-50/60 rounded-xl border border-emerald-100">
                     <span className="font-bold text-emerald-900 block mb-1">2. Remind</span>
-                    <p className="text-emerald-700">Send 1-click WhatsApp messages via wa.me click-to-chat.</p>
+                    <p className="text-emerald-700">Open the chat, send your reminder in WhatsApp, then mark the customer contacted.</p>
                   </div>
                   <div className="p-3.5 bg-indigo-50/60 rounded-xl border border-indigo-100">
                     <span className="font-bold text-indigo-900 block mb-1">3. Book</span>

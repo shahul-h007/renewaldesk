@@ -245,7 +245,7 @@ export const TUTORIAL_LESSONS: TutorialLessonContent[] = [
         lessonTitle: 'Send a WhatsApp reminder',
         stepTitle: 'Open WhatsApp or Copy',
         instruction: 'Tap Open WhatsApp (or Copy message).',
-        explanation: 'Opening WhatsApp launches wa.me with the message pre-filled and automatically marks the customer as Contacted.',
+        explanation: 'Open the chat with your reminder, send it in WhatsApp, then return and choose Mark contacted.',
         targetSelector: '[data-tutorial="open-whatsapp-btn"]',
         placement: 'top',
         missingExplanation: 'Tap Open WhatsApp or Copy message to continue.',
