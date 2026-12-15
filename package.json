@@ -8,7 +8,11 @@
     "start": "next start -p 3000",
     "lint": "next lint",
     "test:viewport": "node scripts/check-viewport-overflow.mjs",
-    "test": "npx tsx test/category-catalog-presets.test.ts && npx tsx test/customer-address.test.ts && npx tsx test/whatsapp-templates.test.ts && npx tsx test/ai-prompt-generator.test.ts && npx tsx test/analytics-and-revenue.test.ts && npx tsx test/customer-multi-tenant-isolation.test.ts && npx tsx test/recurrence-and-service-types.test.ts && npx tsx test/backend-schema-and-rls.test.ts && npx tsx test/cloud-loading-and-persistence.test.ts && npx tsx test/billing-and-limits.test.ts && npx tsx test/trial-and-billing.test.ts && npx tsx test/webhook-audit.test.ts && npx tsx test/queue-status-undo.test.ts && npx tsx test/customer-archive-and-restore.test.ts && npx tsx test/import-duplicate-detection.test.ts && npx tsx test/import-asset-fallback.test.ts && npx tsx test/interactive-tutorial.test.ts && npx tsx test/security-hardening.test.ts && npx tsx test/razorpay-config-id.test.ts && npx tsx test/tutorial-coach-positioning.test.ts && npx tsx test/dropdown-portal-positioning.test.ts"
+    "test": "node scripts/run-tests.mjs",
+    "test:tutorial": "node --import tsx --test test/practice.test.ts",
+    "test:integration": "node scripts/run-tests.mjs --integration",
+    "test:browser": "node --import tsx scripts/tutorial-qa.ts",
+    "test:list": "node scripts/run-tests.mjs --list"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
@@ -30,8 +34,10 @@
     "autoprefixer": "^10.4.20",
     "eslint": "^8.57.1",
     "eslint-config-next": "14.2.35",
+    "playwright-core": "1.56.1",
     "postcss": "^8.4.47",
     "tailwindcss": "^3.4.13",
+    "tsx": "4.20.6",
     "typescript": "^5.6.2"
   }
 }

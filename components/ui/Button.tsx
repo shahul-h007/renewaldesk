@@ -52,11 +52,11 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       ghost: 'bg-transparent text-gray-600 hover:bg-gray-100 hover:text-gray-900 focus:ring-gray-300',
       danger: 'bg-red-600 text-white hover:bg-red-700 focus:ring-red-500 shadow-xs',
       success: 'bg-emerald-600 text-white hover:bg-emerald-700 focus:ring-emerald-500 shadow-xs',
-      whatsapp: 'bg-[#25D366] text-white hover:bg-[#1ebe57] focus:ring-[#25D366] shadow-xs active:bg-[#128C7E]',
+      whatsapp: 'bg-[#10774f] text-white hover:bg-[#096044] focus:ring-[#25D366] shadow-xs active:bg-[#128C7E]',
     };
 
     const sizes = {
-      sm: 'text-xs px-3 py-1.5 min-h-[36px] gap-1.5',
+      sm: 'text-sm px-3 py-2 min-h-[42px] gap-1.5',
       md: 'text-sm px-4 py-2.5 min-h-[44px] gap-2', // Standard 44px touch target
       lg: 'text-base px-5 py-3 min-h-[48px] gap-2.5',
       icon: 'p-2.5 min-h-[44px] min-w-[44px] aspect-square', // 44px minimum for touch icons

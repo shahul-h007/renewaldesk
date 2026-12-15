@@ -44,3 +44,15 @@ jobs:
 
       - name: Build production application
         run: npm run build
+
+      - name: Check the tutorial and public layouts in Chrome
+        env:
+          RD_BASE_URL: http://127.0.0.1:3000
+          RD_BROWSER: /usr/bin/google-chrome
+        run: |
+          node_modules/.bin/next start -H 127.0.0.1 -p 3000 > "$RUNNER_TEMP/renewaldesk-server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          curl --retry 20 --retry-connrefused --retry-delay 1 --fail --silent --show-error "$RD_BASE_URL/demo" -o /dev/null
+          npm run test:browser
+          npm run test:viewport

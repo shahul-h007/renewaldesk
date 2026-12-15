@@ -12,7 +12,6 @@ import { CompleteServiceModal } from './CompleteServiceModal';
 import { CustomerDetailsModal } from './CustomerDetailsModal';
 import { Button } from './ui/Button';
 import { useToast } from './ui/Toast';
-import { useTutorial } from './TutorialContext';
 import {
   Phone,
   MessageSquare,
@@ -29,7 +28,10 @@ import {
 import { formatINR } from '@/lib/format';
 import { formatAddressSummary, formatCustomerAddress, getGoogleMapsSearchUrl, hasSufficientAddress } from '@/lib/address-utils';
 
+import { Modal } from './ui/Modal';
+
 interface FollowUpRowProps {
+  sample?: boolean;
   service: ServiceRecord;
   customer?: Customer;
   asset?: Asset;
@@ -45,13 +47,14 @@ export function FollowUpRow({
   onUpdateStatus,
   onOpenWhatsApp,
   onOpenComplete,
+  sample=false,
 }: FollowUpRowProps) {
   const { updateFollowUpStatus, business } = useRenewalDesk();
-  const { state: tutorialState, advance: advanceTutorial } = useTutorial();
   const toast = useToast();
   const [showWhatsAppModal, setShowWhatsAppModal] = useState(false);
   const [showCompleteModal, setShowCompleteModal] = useState(false);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
+  const [desktopMenu,setDesktopMenu] = useState(false);
   const [showMoreMenu, setShowMoreMenu] = useState(false);
   const [mounted, setMounted] = useState(false);
   const desktopMoreButtonRef = useRef<HTMLButtonElement>(null);
@@ -60,29 +63,21 @@ export function FollowUpRow({
     setMounted(true);
   }, []);
 
-  if (!customer) return null;
+  useEffect(() => {
+    if (!showMoreMenu) return;
+    const viewport = window.matchMedia('(min-width: 1280px)');
+    const close = () => setShowMoreMenu(false);
+    viewport.addEventListener('change', close);
+    return () => viewport.removeEventListener('change', close);
+  }, [showMoreMenu]);
 
-  const isPracticeCustomer =
-    tutorialState.isActive &&
-    (tutorialState.practiceCustomerId
-      ? customer.id === tutorialState.practiceCustomerId
-      : true);
+  if (!customer) return null;
 
   const dueInfo = calculateDueStatus(service.nextDueDate);
   const status = service.followUpStatus;
 
   const handleStatusChange = (newStatus: FollowUpStatus) => {
     setShowMoreMenu(false);
-
-    if (isPracticeCustomer && tutorialState.isActive && tutorialState.currentLesson === 4) {
-      if (newStatus === 'NO_RESPONSE' && tutorialState.currentStep === 0) {
-        advanceTutorial();
-      } else if (newStatus === 'REPLIED' && tutorialState.currentStep === 2) {
-        advanceTutorial();
-      } else if (newStatus === 'BOOKED' && tutorialState.currentStep === 3) {
-        advanceTutorial();
-      }
-    }
 
     if (newStatus === 'COMPLETED') {
       // Completed is excluded from automatic undo toast because it has its own dedicated modal flow
@@ -97,10 +92,6 @@ export function FollowUpRow({
         onUpdateStatus(newStatus);
       } else {
         updateFollowUpStatus(service.id, newStatus);
-      }
-
-      if (isPracticeCustomer && tutorialState.isActive && tutorialState.currentLesson === 4) {
-        advanceTutorial();
       }
 
       const statusLabels: Record<FollowUpStatus, string> = {
@@ -120,9 +111,6 @@ export function FollowUpRow({
             if (onUpdateStatus) onUpdateStatus(previousStatus);
             else updateFollowUpStatus(service.id, previousStatus);
 
-            if (isPracticeCustomer && tutorialState.isActive && tutorialState.currentLesson === 4) {
-              advanceTutorial();
-            }
           },
           'Status Updated',
           5000
@@ -135,20 +123,11 @@ export function FollowUpRow({
 
   const handlePrimaryAction = () => {
     if (status === 'NOT_CONTACTED' || !status) {
-      if (isPracticeCustomer && tutorialState.isActive && tutorialState.currentLesson === 3) {
-        advanceTutorial();
-      }
       if (onOpenWhatsApp) onOpenWhatsApp();
       else setShowWhatsAppModal(true);
     } else if (status === 'CONTACTED' || status === 'REPLIED' || status === 'NO_RESPONSE') {
-      if (isPracticeCustomer && tutorialState.isActive && tutorialState.currentLesson === 4) {
-        advanceTutorial();
-      }
       handleStatusChange('BOOKED');
     } else if (status === 'BOOKED') {
-      if (isPracticeCustomer && tutorialState.isActive && tutorialState.currentLesson === 4) {
-        advanceTutorial();
-      }
       if (onOpenComplete) onOpenComplete();
       else setShowCompleteModal(true);
     } else if (status === 'COMPLETED') {
@@ -158,7 +137,7 @@ export function FollowUpRow({
 
   const addressSummary = formatAddressSummary(customer);
   const fullAddress = formatCustomerAddress(customer);
-  const mapsUrl = hasSufficientAddress(customer) ? getGoogleMapsSearchUrl(customer) : null;
+  const mapsUrl = !sample && hasSufficientAddress(customer) ? getGoogleMapsSearchUrl(customer) : null;
 
   return (
     <>
@@ -166,8 +145,7 @@ export function FollowUpRow({
       {/* MOBILE VIEW (< md): Touch-optimized Card */}
       {/* ============================================================== */}
       <div
-        data-tutorial={isPracticeCustomer ? 'practice-customer-card' : undefined}
-        className="md:hidden bg-white p-4 border-b border-gray-100 last:border-b-0 space-y-3 transition-colors hover:bg-gray-50/60"
+        className="xl:hidden bg-white p-4 border-b border-gray-100 last:border-b-0 space-y-3 transition-colors hover:bg-gray-50/60"
       >
         {/* Top Header: Customer Name & Urgency Pill */}
         <div className="flex items-start justify-between gap-2">
@@ -201,7 +179,7 @@ export function FollowUpRow({
           </div>
           <div className="text-right shrink-0">
             <span suppressHydrationWarning className="font-extrabold text-sm text-gray-900">
-              {business.currency}{formatINR(service.serviceAmount)}
+              {sample ? '₹' : business.currency}{formatINR(service.serviceAmount)}
             </span>
             <div className="mt-0.5">
               <StatusBadge status={service.followUpStatus} />
@@ -218,8 +196,6 @@ export function FollowUpRow({
               size="md"
               onClick={handlePrimaryAction}
               leftIcon={MessageSquare}
-              data-tutorial={isPracticeCustomer ? 'whatsapp-btn' : undefined}
-              data-tour="tour-whatsapp-action"
               className="flex-1 min-h-[44px]"
             >
               WhatsApp
@@ -230,7 +206,6 @@ export function FollowUpRow({
               size="md"
               onClick={handlePrimaryAction}
               leftIcon={Calendar}
-              data-tutorial={isPracticeCustomer ? 'mark-booked-btn' : undefined}
               className="flex-1 min-h-[44px]"
             >
               Mark booked
@@ -241,8 +216,6 @@ export function FollowUpRow({
               size="md"
               onClick={handlePrimaryAction}
               leftIcon={CheckCircle2}
-              data-tutorial={isPracticeCustomer ? 'mark-completed-btn' : undefined}
-              data-tour="tour-complete-action"
               className="flex-1 min-h-[44px]"
             >
               Mark completed
@@ -253,7 +226,6 @@ export function FollowUpRow({
               size="md"
               onClick={handlePrimaryAction}
               leftIcon={CheckCircle2}
-              data-tour="tour-complete-action"
               className="flex-1 min-h-[44px] text-emerald-700 border-emerald-200 bg-emerald-50"
             >
               Completed
@@ -262,7 +234,7 @@ export function FollowUpRow({
 
           {/* Direct Phone Call Button */}
           <a
-            href={`tel:${customer.phone}`}
+            href={sample ? undefined : `tel:${customer.phone}`} hidden={sample} style={sample?{display:'none'}:undefined}
             aria-label={`Call ${customer.name}`}
             className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 border border-gray-200 transition-colors shrink-0 active:scale-95"
             title="Call phone"
@@ -273,8 +245,7 @@ export function FollowUpRow({
           {/* More Actions Trigger */}
           <button
             type="button"
-            onClick={() => setShowMoreMenu(true)}
-            data-tutorial={isPracticeCustomer ? 'more-menu-btn' : undefined}
+            onClick={() => {setDesktopMenu(false); setShowMoreMenu(true)}}
             aria-label="More actions"
             className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 border border-gray-200 transition-colors shrink-0 active:scale-95"
           >
@@ -287,8 +258,7 @@ export function FollowUpRow({
       {/* DESKTOP VIEW (≥ md): Compact Row with Proximity Actions */}
       {/* ============================================================== */}
       <div
-        data-tutorial={isPracticeCustomer ? 'practice-customer-card' : undefined}
-        className="hidden md:flex items-center justify-between px-5 py-3.5 border-b border-gray-100 last:border-b-0 hover:bg-blue-50/20 transition-colors group"
+        className="rd-queue-grid border-b border-gray-100 last:border-b-0 hover:bg-blue-50/20 transition-colors group"
       >
         {/* Customer Identity */}
         <div className="w-1/4 min-w-0 pr-3">
@@ -311,7 +281,7 @@ export function FollowUpRow({
         {/* Appliance & Service */}
         <div className="w-1/5 min-w-0 pr-3">
           <p className="text-xs font-semibold text-gray-800 truncate">
-            {asset?.name || 'Air Conditioner'}
+            {asset?.name || 'Service'}
           </p>
           <p className="text-[11px] text-gray-500 truncate">
             {service.serviceName}
@@ -331,7 +301,7 @@ export function FollowUpRow({
         {/* Expected Fee */}
         <div className="w-20 text-right pr-4">
           <span suppressHydrationWarning className="text-sm font-extrabold text-gray-900">
-            {business.currency}{formatINR(service.serviceAmount)}
+            {sample ? '₹' : business.currency}{formatINR(service.serviceAmount)}
           </span>
         </div>
 
@@ -344,8 +314,6 @@ export function FollowUpRow({
               size="sm"
               onClick={handlePrimaryAction}
               leftIcon={MessageSquare}
-              data-tutorial={isPracticeCustomer ? 'whatsapp-btn' : undefined}
-              data-tour="tour-whatsapp-action"
               className="min-h-[36px]"
             >
               WhatsApp
@@ -356,7 +324,6 @@ export function FollowUpRow({
               size="sm"
               onClick={handlePrimaryAction}
               leftIcon={Calendar}
-              data-tutorial={isPracticeCustomer ? 'mark-booked-btn' : undefined}
               className="min-h-[36px]"
             >
               Mark booked
@@ -367,8 +334,6 @@ export function FollowUpRow({
               size="sm"
               onClick={handlePrimaryAction}
               leftIcon={CheckCircle2}
-              data-tutorial={isPracticeCustomer ? 'mark-completed-btn' : undefined}
-              data-tour="tour-complete-action"
               className="min-h-[36px]"
             >
               Mark completed
@@ -379,7 +344,6 @@ export function FollowUpRow({
               size="sm"
               onClick={handlePrimaryAction}
               leftIcon={CheckCircle2}
-              data-tour="tour-complete-action"
               className="min-h-[36px] text-emerald-700 border-emerald-200 bg-emerald-50 hover:bg-emerald-100"
             >
               Completed
@@ -388,7 +352,7 @@ export function FollowUpRow({
 
           {/* Quick Call Button */}
           <a
-            href={`tel:${customer.phone}`}
+            href={sample ? undefined : `tel:${customer.phone}`} hidden={sample} style={sample?{display:'none'}:undefined}
             className="p-2 rounded-lg text-gray-600 hover:text-gray-900 bg-gray-100 hover:bg-gray-200 transition-colors min-h-[36px] min-w-[36px] flex items-center justify-center border border-gray-200/60"
             title={`Call ${customer.name}`}
             aria-label={`Call ${customer.name}`}
@@ -401,8 +365,7 @@ export function FollowUpRow({
             <button
               ref={desktopMoreButtonRef}
               type="button"
-              onClick={() => setShowMoreMenu(!showMoreMenu)}
-              data-tutorial={isPracticeCustomer ? 'more-menu-btn' : undefined}
+              onClick={() => {setDesktopMenu(true); setShowMoreMenu(!showMoreMenu)}}
               className="p-2 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors min-h-[36px] min-w-[36px] flex items-center justify-center"
               aria-label="More actions"
               title="More options"
@@ -412,7 +375,7 @@ export function FollowUpRow({
 
             {/* Desktop Dropdown */}
             <DropdownPortal
-              isOpen={showMoreMenu}
+              isOpen={showMoreMenu && desktopMenu}
               onClose={() => setShowMoreMenu(false)}
               triggerRef={desktopMoreButtonRef}
               minWidth={208}
@@ -481,7 +444,6 @@ export function FollowUpRow({
                   <button
                     type="button"
                     onClick={() => handleStatusChange('REPLIED')}
-                    data-tutorial={isPracticeCustomer ? 'menu-replied' : undefined}
                     className="w-full text-left px-3 py-1.5 hover:bg-gray-50 flex items-center justify-between"
                   >
                     <span>Customer Replied</span>
@@ -507,7 +469,6 @@ export function FollowUpRow({
                   <button
                     type="button"
                     onClick={() => handleStatusChange('NO_RESPONSE')}
-                    data-tutorial={isPracticeCustomer ? 'menu-no-response' : undefined}
                     className="w-full text-left px-3 py-1.5 hover:bg-gray-50 text-gray-500"
                   >
                     No Response
@@ -515,7 +476,6 @@ export function FollowUpRow({
                   <button
                     type="button"
                     onClick={() => handleStatusChange('NOT_INTERESTED')}
-                    data-tutorial={isPracticeCustomer ? 'menu-not-interested' : undefined}
                     className="w-full text-left px-3 py-1.5 hover:bg-gray-50 text-gray-500"
                   >
                     Not Interested
@@ -528,8 +488,8 @@ export function FollowUpRow({
       {/* ============================================================== */}
       {/* MOBILE MORE ACTIONS BOTTOM SHEET / MODAL */}
       {/* ============================================================== */}
-      {mounted && showMoreMenu && createPortal(
-        <div className="md:hidden fixed inset-0 z-[9990] flex items-end justify-center bg-slate-900/40 animate-fade-in">
+      {mounted && showMoreMenu && !desktopMenu && createPortal(
+        <div className="xl:hidden fixed inset-0 z-[9990] flex items-end justify-center bg-slate-900/40 animate-fade-in">
           <div
             className="fixed inset-0"
             onClick={() => setShowMoreMenu(false)}
@@ -558,7 +518,7 @@ export function FollowUpRow({
                 className="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl hover:bg-gray-50 text-xs font-semibold text-gray-800 text-left min-h-[44px]"
               >
                 <User className="w-4 h-4 text-blue-600" />
-                <span>View / Edit Customer Details</span>
+                <span>View customer details</span>
               </button>
 
               <button
@@ -575,7 +535,7 @@ export function FollowUpRow({
               </button>
 
               <a
-                href={`tel:${customer.phone}`}
+                href={sample ? undefined : `tel:${customer.phone}`} hidden={sample} style={sample?{display:'none'}:undefined}
                 className="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl hover:bg-gray-50 text-xs font-semibold text-gray-800 text-left min-h-[44px]"
               >
                 <Phone className="w-4 h-4 text-blue-600" />
@@ -623,7 +583,6 @@ export function FollowUpRow({
                 <button
                   type="button"
                   onClick={() => handleStatusChange('REPLIED')}
-                  data-tutorial={isPracticeCustomer ? 'menu-replied' : undefined}
                   className={`p-2.5 rounded-xl border text-xs font-medium min-h-[44px] flex items-center justify-center ${
                     status === 'REPLIED' ? 'bg-purple-50 border-purple-400 font-bold text-purple-800' : 'border-gray-200 text-gray-700'
                   }`}
@@ -642,7 +601,6 @@ export function FollowUpRow({
                 <button
                   type="button"
                   onClick={() => handleStatusChange('NO_RESPONSE')}
-                  data-tutorial={isPracticeCustomer ? 'menu-no-response' : undefined}
                   className={`p-2.5 rounded-xl border text-xs font-medium min-h-[44px] flex items-center justify-center ${
                     status === 'NO_RESPONSE' ? 'bg-amber-50 border-amber-400 font-bold text-amber-800' : 'border-gray-200 text-gray-700'
                   }`}
@@ -652,7 +610,6 @@ export function FollowUpRow({
                 <button
                   type="button"
                   onClick={() => handleStatusChange('NOT_INTERESTED')}
-                  data-tutorial={isPracticeCustomer ? 'menu-not-interested' : undefined}
                   className={`p-2.5 rounded-xl border text-xs font-medium min-h-[44px] flex items-center justify-center ${
                     status === 'NOT_INTERESTED' ? 'bg-gray-100 border-gray-400 font-bold text-gray-900' : 'border-gray-200 text-gray-700'
                   }`}
@@ -706,11 +663,11 @@ export function FollowUpRow({
       )}
 
       {/* Customer Details Modal */}
-      <CustomerDetailsModal
+      {sample ? (showDetailsModal && <Modal isOpen onClose={()=>setShowDetailsModal(false)} title={customer.name} description="Sample customer"><p>{asset?.name} · {service.serviceName}</p><p className="mt-3">{customer.address} · {customer.locality}</p><p className="mt-3">Due {dueInfo.formattedDue}</p></Modal>) : <CustomerDetailsModal
         isOpen={showDetailsModal}
         onClose={() => setShowDetailsModal(false)}
         customer={customer}
-      />
+      />}
     </>
   );
 }

@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { PublicHeader } from '@/components/PublicHeader';
 import Script from 'next/script';
 import { useRouter } from 'next/navigation';
 import { BrandLogo } from '@/components/BrandLogo';
@@ -229,7 +230,7 @@ export default function PricingPage() {
   const remainingLifetimeSlots = Math.max(0, FOUNDING_LIFETIME_MAX_SLOTS - lifetimeSlotsClaimed);
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans selection:bg-blue-100 selection:text-blue-900">
+    <div className="rd-public rd-pricing min-h-screen text-slate-900 flex flex-col font-sans selection:bg-blue-100 selection:text-blue-900">
       {/* Razorpay Checkout Script */}
       <Script
         src="https://checkout.razorpay.com/v1/checkout.js"
@@ -238,50 +239,7 @@ export default function PricingPage() {
       />
 
       {/* Header */}
-      <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <BrandLogo variant="mark" size="md" href="/" priority />
-
-          <nav className="hidden md:flex items-center gap-6 text-xs font-semibold text-slate-600">
-            <Link href="/" className="hover:text-blue-600 transition-colors">
-              Home
-            </Link>
-            <Link href="/demo" className="hover:text-blue-600 transition-colors">
-              Live Demo
-            </Link>
-            <Link href="/dashboard" className="hover:text-blue-600 transition-colors">
-              Follow-up Queue
-            </Link>
-          </nav>
-
-          <div className="flex items-center gap-3">
-            {user ? (
-              <Link
-                href="/dashboard"
-                className="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-700 hover:text-slate-900 hover:bg-slate-100 transition-all border border-slate-200"
-              >
-                Go to Dashboard
-              </Link>
-            ) : (
-              <>
-                <Link
-                  href="/login"
-                  className="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-700 hover:text-slate-900 hover:bg-slate-100 transition-all border border-slate-200"
-                >
-                  Log In
-                </Link>
-                <Link
-                  href="/signup"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 shadow-sm transition-all"
-                >
-                  <span>Sign Up</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
-              </>
-            )}
-          </div>
-        </div>
-      </header>
+      <PublicHeader/>
 
       {/* Main Content */}
       <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 w-full space-y-12">
@@ -322,31 +280,27 @@ export default function PricingPage() {
 
         {/* Hero Section */}
         <div className="text-center max-w-3xl mx-auto space-y-4">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
-            <Sparkles className="w-3.5 h-3.5 text-blue-600" />
-            <span>Affordable Plans for Growing Service Businesses</span>
-          </div>
           <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
-            Simple, Transparent Capacity-Based Pricing
+            Plans for your customer list
           </h1>
           <p className="text-sm text-slate-600 leading-relaxed max-w-2xl mx-auto">
-            Every plan includes RenewalDeskâ€™s complete feature setâ€”WhatsApp click-to-chat links, automatic service recurrence calculation, multi-appliance customer profiles, and Excel imports. Choose the active-customer capacity that fits your operation.
+            Choose a plan by active customer count. Each includes service scheduling, WhatsApp reminders and customer imports.
           </p>
         </div>
 
         {/* 14-Day Free Trial Tier Card */}
-        <div className="rounded-2xl border-2 border-dashed border-amber-300 bg-gradient-to-r from-amber-50/70 via-orange-50/40 to-amber-50/70 p-4 sm:p-8 shadow-xs">
+        <div className="rounded-3xl border border-blue-200 bg-blue-50 p-4 sm:p-8 shadow-xs">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="space-y-2 max-w-2xl">
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-100 text-amber-800 border border-amber-200">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-white text-blue-700 border border-blue-200">
                 <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-                <span>14-Day Free Trial â€” â‚¹0</span>
+                <span>₹0 to start</span>
               </div>
               <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
-                Try RenewalDesk Free for 14 Days
+                Try RenewalDesk free for 14 days
               </h2>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                Experience full core features with up to 25 active customers. No credit card required, zero upfront payment, and no automatic charge when your trial ends.
+                Track up to 25 active customers. No card is required and there’s no automatic charge when the trial ends.
               </p>
               <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-slate-700 pt-1">
                 <span className="flex items-center gap-1.5"><Check className="w-4 h-4 text-emerald-600" /> 14 Days Full Access</span>
@@ -380,7 +334,7 @@ export default function PricingPage() {
                   type="button"
                   onClick={handleStartTrial}
                   disabled={isStartingTrial}
-                  className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-xs sm:text-sm font-bold text-white bg-amber-600 hover:bg-amber-700 shadow-md transition-all disabled:opacity-50"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-xs sm:text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 shadow-md transition-all disabled:opacity-50"
                 >
                   {isStartingTrial ? (
                     <>
@@ -402,7 +356,7 @@ export default function PricingPage() {
         {/* Section Heading: Monthly & Lifetime Plans */}
         <div className="pt-4 border-t border-slate-200">
           <h2 className="text-xl font-bold text-slate-900 tracking-tight">
-            Paid Plans & Founding Lifetime Offer
+            Compare plans
           </h2>
           <p className="text-xs text-slate-500 mt-1">
             Choose your active customer capacity. Upgrade anytime without losing existing customer data.
@@ -457,7 +411,7 @@ export default function PricingPage() {
                   <div className="pt-2 pb-1 border-b border-slate-100">
                     <div className="flex items-baseline gap-1">
                       <span className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight font-mono">
-                        â‚¹{plan.priceINR}
+                        ₹{plan.priceINR}
                       </span>
                       <span className="text-xs font-semibold text-slate-500">
                         {isLifetime ? 'one-time payment' : '/ month'}
@@ -540,7 +494,7 @@ export default function PricingPage() {
                       <span>Sold Out (25/25 Claimed)</span>
                     ) : (
                       <>
-                        <span>{isLifetime ? 'Claim Lifetime Access (â‚¹599)' : `Subscribe to ${plan.name}`}</span>
+                        <span>{isLifetime ? 'Claim Lifetime Access (₹599)' : `Subscribe to ${plan.name}`}</span>
                         <ArrowRight className="w-3.5 h-3.5" />
                       </>
                     )}
@@ -569,7 +523,7 @@ export default function PricingPage() {
             <div>
               <h3 className="font-bold text-slate-800 mb-1">Founding Lifetime Offer Terms</h3>
               <p>
-                The Founding Lifetime plan is a one-time payment of â‚¹599. It grants a maximum capacity of 100 active customers to one business workspace with no recurring RenewalDesk subscription fees for as long as the service remains operational. It does not promise that the service or company will operate indefinitely.
+                The Founding Lifetime plan is a one-time payment of ₹599. It grants a maximum capacity of 100 active customers to one business workspace with no recurring RenewalDesk subscription fees for as long as the service remains operational. It does not promise that the service or company will operate indefinitely.
               </p>
             </div>
 
@@ -593,7 +547,7 @@ export default function PricingPage() {
       {/* Footer */}
       <footer className="mt-auto py-8 bg-slate-900 text-slate-400 text-xs border-t border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <BrandLogo variant="mark" size="sm" href="/" invertText subtitle="â€” Transparent Pricing" />
+          <BrandLogo variant="mark" size="sm" href="/" invertText subtitle="— Transparent Pricing" />
           <div className="flex flex-wrap gap-4">
             <Link href="/" className="hover:text-white">Home</Link>
             <Link href="/pricing" className="hover:text-white text-white font-semibold">Pricing</Link>

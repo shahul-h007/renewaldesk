@@ -1,14 +1,14 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { Sidebar } from './Sidebar';
 import { TopHeader } from './TopHeader';
 import { MobileNav } from './MobileNav';
-import { AddCustomerModal } from './AddCustomerModal';
+
 import { useRenewalDesk } from '@/lib/store';
 import { useAuth } from '@/lib/auth-context';
-import { AlertTriangle, RefreshCw, UserPlus } from 'lucide-react';
+import { AlertTriangle, RefreshCw } from 'lucide-react';
 
 interface AppShellProps {
   title: string;
@@ -22,10 +22,6 @@ export function AppShell({ title, subtitle, headerActions, children }: AppShellP
   const { user, business, isConfigured, isLoading: isAuthLoading, authError, refreshBusinessContext } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
-  const [showMobileAddModal, setShowMobileAddModal] = useState(false);
-
-  // Show Mobile FAB only on Today (/dashboard) and Customers (/customers)
-  const showMobileFab = pathname === '/dashboard' || pathname === '/customers';
 
   // Do not let an authenticated cloud user operate against transient/local data
   // when no tenant workspace has been resolved yet.
@@ -36,12 +32,12 @@ export function AppShell({ title, subtitle, headerActions, children }: AppShellP
   }, [isConfigured, isAuthLoading, user, business, authError, pathname, router]);
 
   return (
-    <div className="flex min-h-screen bg-gray-50/80">
+    <div className="rd-workspace">
       {/* Desktop & Tablet Sidebar */}
       <Sidebar />
 
       {/* Main Viewport Container */}
-      <div className="flex-1 flex flex-col min-w-0 pb-24 md:pb-8">
+      <div className="rd-stage">
         <TopHeader title={title} subtitle={subtitle} headerActions={headerActions} />
 
         {(dbError || authError) && (
@@ -69,32 +65,12 @@ export function AppShell({ title, subtitle, headerActions, children }: AppShellP
           </div>
         )}
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full min-w-0">
+        <main className="rd-main">
           {children}
         </main>
       </div>
 
-      {/* Mobile Floating Action Button (FAB) for "Add Customer" (Only on Today and Customers) */}
-      {showMobileFab && (
-        <button
-          type="button"
-          onClick={() => setShowMobileAddModal(true)}
-          aria-label="Add New Customer"
-          data-tour="tour-add-customer"
-          className="md:hidden fixed bottom-20 right-4 z-30 flex items-center justify-center w-14 h-14 rounded-full bg-blue-600 text-white shadow-xl hover:bg-blue-700 active:scale-95 transition-all focus:outline-hidden focus:ring-4 focus:ring-blue-500/30"
-        >
-          <UserPlus className="w-6 h-6" />
-        </button>
-      )}
-
-      {/* Mobile Bottom Navigation */}
       <MobileNav />
-
-      {/* Mobile Add Customer Modal */}
-      <AddCustomerModal
-        isOpen={showMobileAddModal}
-        onClose={() => setShowMobileAddModal(false)}
-      />
     </div>
   );
 }

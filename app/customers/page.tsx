@@ -156,8 +156,8 @@ export default function CustomersPage() {
   if (isCloudLoading) {
     return (
       <AppShell
-        title="Customer Directory"
-        subtitle="Manage registered clients, appliances, and maintenance cadences."
+        title="Customers"
+        subtitle="Manage contact details and service schedules."
       >
         <CustomersSkeleton />
       </AppShell>
@@ -192,20 +192,20 @@ export default function CustomersPage() {
   });
 
   const directoryTabs: TabItem[] = [
-    { id: 'ACTIVE', label: 'Active Customers', count: customers.length, icon: Users },
+    { id: 'ACTIVE', label: 'Active', count: customers.length, icon: Users },
     { id: 'ARCHIVED', label: 'Archived', count: archivedCustomers.length > 0 ? archivedCustomers.length : undefined, icon: Archive },
   ];
 
   return (
     <AppShell
-      title="Customer Directory"
-      subtitle={`Manage all ${customers.length} registered clients, service schedules, and appliances.`}
+      title="Customers"
+      subtitle={`${customers.length} active customers · Manage contact details and service dates.`}
       headerActions={
         <div className="flex items-center gap-2">
           {/* Prominent Import Button */}
           <Link
             href="/import"
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-gray-700 bg-white hover:bg-gray-50 border border-gray-300 shadow-2xs transition-colors min-h-[38px]"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-gray-700 bg-white hover:bg-gray-50 border border-gray-300 shadow-2xs transition-colors min-h-[44px]"
             title="Import customers from CSV file"
           >
             <Upload className="w-3.5 h-3.5 text-gray-600" />
@@ -217,15 +217,15 @@ export default function CustomersPage() {
     >
       <div className="space-y-4 sm:space-y-6">
         {/* Top Controls: Segmented Tabs (Active vs Archived) + Search Bar */}
-        <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-gray-200/80 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <Tabs
+        <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-gray-200/80 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <Tabs className="rd-directory-tabs"
             tabs={directoryTabs}
             activeTab={activeTab}
             onChange={(id) => setActiveTab(id as DirectoryTab)}
             variant="pill"
           />
 
-          <div className="w-full md:w-80">
+          <div className="w-full lg:w-72 lg:shrink-0">
             <Input
               placeholder={activeTab === 'ACTIVE' ? 'Search customer, phone, locality...' : 'Search archived customers...'}
               value={search}
@@ -242,7 +242,7 @@ export default function CustomersPage() {
         {activeTab === 'ACTIVE' && (
           <div className="bg-white rounded-2xl border border-gray-200/80 shadow-2xs overflow-hidden">
             {/* Desktop Table Header (Hidden on Mobile) */}
-            <div className="hidden md:flex items-center justify-between px-6 py-3.5 bg-gray-50/70 border-b border-gray-200 text-[11px] font-bold text-gray-400 uppercase tracking-wider">
+            <div className="rd-customer-grid rd-columns bg-gray-50/70 border-b border-gray-200 text-[11px] font-bold text-gray-400 uppercase tracking-wider">
               <div className="w-1/3">Customer</div>
               <div className="w-1/4">Appliance & Model</div>
               <div className="w-1/4">Next Due Date</div>
@@ -267,7 +267,7 @@ export default function CustomersPage() {
                       {/* -------------------------------------------------------- */}
                       {/* Mobile Card (< md) */}
                       {/* -------------------------------------------------------- */}
-                      <div className="md:hidden p-4 space-y-3">
+                      <div className="xl:hidden p-4 space-y-3">
                         <div
                           className="flex items-start justify-between gap-2 cursor-pointer"
                           onClick={() => setSelectedCustomer(cust)}
@@ -394,7 +394,7 @@ export default function CustomersPage() {
                       {/* -------------------------------------------------------- */}
                       {/* Desktop Row (≥ md) */}
                       {/* -------------------------------------------------------- */}
-                      <div className="hidden md:flex items-center justify-between px-6 py-4">
+                      <div className="rd-customer-grid">
                         {/* Customer Info */}
                         <div
                           className="w-1/3 min-w-0 pr-4 cursor-pointer group/name"
@@ -622,7 +622,7 @@ export default function CustomersPage() {
                           isLoading={isRestoring}
                           onClick={() => handleRestoreCustomer(cust)}
                           leftIcon={RotateCcw}
-                          className="min-h-[38px]"
+                          className="min-h-[44px]"
                         >
                           Restore Customer
                         </Button>

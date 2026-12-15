@@ -12,7 +12,6 @@ import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { useToast } from '@/components/ui/Toast';
-import { useTutorial } from '@/components/TutorialContext';
 import {
   Wrench,
   Plus,
@@ -31,18 +30,14 @@ export default function ServicesPage() {
   const isCloudLoading = isConfigured && (isAuthLoading || !isLoaded);
 
   const [showModal, setShowModal] = useState(false);
-  const { isServiceModalOpen, setIsServiceModalOpen } = useTutorial();
-  React.useEffect(() => {
-    if (isServiceModalOpen) setShowModal(true);
-  }, [isServiceModalOpen]);
   const [editingItem, setEditingItem] = useState<ServiceCatalogItem | null>(null);
   const [filterTab, setFilterTab] = useState<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL');
 
   if (isCloudLoading) {
     return (
       <AppShell
-        title="Service Types & Recurrence Cycles"
-        subtitle="Define default repeat intervals (cadence) and standard prices for your services."
+        title="Services"
+        subtitle="Set the price and repeat interval for each service."
       >
         <div className="space-y-6 animate-pulse max-w-7xl mx-auto">
           <div className="h-10 w-48 bg-gray-200 rounded-lg" />
@@ -81,33 +76,32 @@ export default function ServicesPage() {
 
   return (
     <AppShell
-      title="Service Types & Recurrence Cycles"
-      subtitle="Define default repeat intervals (cadence) and standard prices for your services."
+      title="Services"
+      subtitle="Set the price and repeat interval for each service."
       headerActions={
         <Button
           variant="primary"
-          data-tutorial="add-service-btn"
           onClick={handleOpenAdd}
           leftIcon={<Plus className="w-4 h-4" />}
         >
-          Add Service Type
+          Add service
         </Button>
       }
     >
       <div className="space-y-6 max-w-7xl mx-auto">
         {/* Header Bar with Action & Filter Tabs */}
         <Card>
-          <CardContent className="p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <CardContent className="p-4 sm:p-5 flex flex-col xl:flex-row items-start xl:items-center justify-between gap-4">
             <div>
-              <h2 className="text-base font-bold text-gray-900 tracking-tight">Standard Service Catalog</h2>
+              <h2 className="text-base font-bold text-gray-900 tracking-tight">Service catalog</h2>
               <p className="text-xs text-gray-500 mt-0.5">
-                When a service is marked completed, RenewalDesk automatically schedules the next due date based on these intervals.
+                Completing a visit starts the next service interval.
               </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
               {/* Filter Tabs */}
-              <div className="flex items-center gap-1 bg-gray-100 p-1 rounded-xl text-xs font-medium overflow-x-auto no-scrollbar max-w-full">
+              <div className="rd-service-tabs flex items-center gap-1 bg-gray-100 p-1 rounded-xl text-xs font-medium max-w-full">
                 <button
                   type="button"
                   onClick={() => setFilterTab('ALL')}
@@ -143,24 +137,13 @@ export default function ServicesPage() {
                 </button>
               </div>
 
-              {/* Direct CTA on Mobile */}
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={handleOpenAdd}
-                className="sm:hidden shrink-0"
-                data-tutorial="add-service-btn"
-                leftIcon={<Plus className="w-3.5 h-3.5" />}
-              >
-                Add
-              </Button>
             </div>
           </CardContent>
         </Card>
 
         {/* Catalog Cards Grid */}
         {filteredCatalog.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             {filteredCatalog.map((item, idx) => {
               const customerCount = new Set(
                 services
@@ -172,7 +155,6 @@ export default function ServicesPage() {
               return (
                 <Card
                   key={item.id}
-                  data-tutorial={idx === 0 ? "service-item" : undefined}
                   className={`p-5 space-y-4 flex flex-col justify-between ${
                     isActive
                       ? 'hover:border-blue-300 transition-all'
@@ -240,7 +222,6 @@ export default function ServicesPage() {
                     <div className="flex items-center gap-1.5">
                       <button
                         type="button"
-                        data-tutorial={idx === 0 ? "toggle-service-btn" : undefined}
                         onClick={() => {
                           toggleServiceTypeStatus(item.id);
                           toast.success(`"${item.name}" ${item.isActive ? 'deactivated' : 'activated'}.`);

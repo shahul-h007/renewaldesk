@@ -292,26 +292,26 @@ export default function ImportPage() {
   };
 
   const stepsList = [
-    { num: 1, label: 'Upload CSV' },
-    { num: 2, label: 'Match Columns' },
-    { num: 3, label: 'Review Records' },
-    { num: 4, label: 'Import Complete' },
+    { num: 1, label: 'Upload' },
+    { num: 2, label: 'Match' },
+    { num: 3, label: 'Review' },
+    { num: 4, label: 'Done' },
   ];
 
   return (
     <AppShell
-      title="Import Customer Records"
-      subtitle="Bring your existing Excel or CSV customer sheet into RenewalDesk."
+      title="Import customers"
+      subtitle="Upload your customer list, match the columns and check the preview."
     >
       <div className="max-w-4xl mx-auto space-y-6">
         {/* Wizard Progress Bar */}
-        <div data-tutorial="import-stepper" className="bg-white p-3.5 sm:p-4 rounded-2xl border border-gray-200/90 shadow-xs">
-          <div className="grid grid-cols-4 gap-2 sm:gap-4 relative">
+        <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-gray-200/90 shadow-xs">
+          <div aria-label="Import progress" className="grid grid-cols-4 gap-1 sm:gap-4 relative">
             {stepsList.map((s) => {
               const isPassed = step > s.num;
               const isCurrent = step === s.num;
               return (
-                <div key={s.num} className="flex flex-col sm:flex-row items-center sm:gap-3 text-center sm:text-left min-w-0">
+                <div key={s.num} aria-current={isCurrent ? "step" : undefined} className="flex flex-col sm:flex-row items-center sm:gap-3 text-center sm:text-left min-w-0">
                   <div
                     className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 transition-colors ${
                       isPassed
@@ -325,7 +325,7 @@ export default function ImportPage() {
                   </div>
                   <div className="mt-1 sm:mt-0 min-w-0">
                     <span
-                      className={`text-[10px] sm:text-xs font-semibold block truncate ${
+                      className={`text-sm font-semibold block ${
                         isCurrent
                           ? 'text-blue-700'
                           : isPassed
@@ -381,7 +381,7 @@ export default function ImportPage() {
               </div>
 
               {/* Dropzone */}
-              <label data-tutorial="import-dropzone" className="block max-w-xl mx-auto border-2 border-dashed border-gray-300 hover:border-blue-500 rounded-2xl p-6 sm:p-10 cursor-pointer transition-all bg-gray-50/50 hover:bg-blue-50/30 group">
+              <label className="block max-w-xl mx-auto border-2 border-dashed border-gray-300 hover:border-blue-500 rounded-2xl p-6 sm:p-10 cursor-pointer transition-all bg-gray-50/50 hover:bg-blue-50/30 group">
                 <input
                   type="file"
                   accept=".csv,text/csv"
@@ -409,7 +409,6 @@ export default function ImportPage() {
                 <button
                   type="button"
                   onClick={handleDownloadSample}
-                  data-tutorial="download-sample-btn"
                   className="text-gray-600 hover:text-gray-900 font-medium inline-flex items-center gap-1.5 py-1.5 px-3 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 min-h-[36px]"
                 >
                   <Download className="w-3.5 h-3.5 text-gray-500" />

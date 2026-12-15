@@ -19,7 +19,6 @@ import { Modal } from '@/components/ui/Modal';
 import { DropdownPortal } from '@/components/ui/DropdownPortal';
 import { HelpTip } from '@/components/ui/HelpTip';
 import { useToast } from '@/components/ui/Toast';
-import { useTutorial } from '@/components/TutorialContext';
 import {
   Save,
   Check,
@@ -52,9 +51,6 @@ export default function TemplatesPage() {
 
   const { isConfigured, isLoading: isAuthLoading } = useAuth();
   const toast = useToast();
-  const { state: tutorialState, advance: advanceTutorial } = useTutorial();
-  const isLesson5 = tutorialState.isActive && tutorialState.currentLesson === 5;
-  const tutorialStep = isLesson5 ? tutorialState.currentStep : -1;
   const isCloudLoading = isConfigured && (isAuthLoading || !isLoaded);
 
   const [activeTemplateId, setActiveTemplateId] = useState<string>(templates[0]?.id || '');
@@ -192,9 +188,6 @@ export default function TemplatesPage() {
       setNewTplText('');
       setNewTplType('CUSTOM');
       toast.success(`Template "${created?.name || 'New Template'}" created!`);
-      if (isLesson5 && tutorialStep === 4) {
-        advanceTutorial();
-      }
       if (created?.id) {
         setActiveTemplateId(created.id);
         setEditedText(created.templateText);
@@ -296,13 +289,13 @@ export default function TemplatesPage() {
   if (isCloudLoading) {
     return (
       <AppShell
-        title="WhatsApp Message Templates"
-        subtitle="Customise 1-click WhatsApp renewal messages with customer and service tags."
+        title="Message templates"
+        subtitle="Prepare WhatsApp reminders with customer and service details."
       >
         <div className="space-y-6 animate-pulse max-w-7xl mx-auto">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-7 h-96 bg-white border border-gray-200 rounded-2xl p-6" />
-            <div className="lg:col-span-5 h-96 bg-white border border-gray-200 rounded-2xl p-6" />
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
+            <div className="xl:col-span-7 h-96 bg-white border border-gray-200 rounded-2xl p-6" />
+            <div className="xl:col-span-5 h-96 bg-white border border-gray-200 rounded-2xl p-6" />
           </div>
         </div>
       </AppShell>
@@ -313,8 +306,8 @@ export default function TemplatesPage() {
 
   return (
     <AppShell
-      title="WhatsApp Message Templates"
-      subtitle={`Configure industry-specific message templates for ${categoryMeta.label}. All outreach is manually initiated by you via official 1-click WhatsApp links.`}
+      title="Message templates"
+      subtitle={`Edit WhatsApp reminders for ${categoryMeta.label}. You choose when to send them.`}
       headerActions={
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           {/* Desktop full buttons (sm and up) */}
@@ -338,12 +331,8 @@ export default function TemplatesPage() {
             <Button
               variant="primary"
               size="sm"
-              data-tutorial="new-template-btn"
               onClick={() => {
                 setIsAddModalOpen(true);
-                if (isLesson5 && tutorialStep === 0) {
-                  advanceTutorial();
-                }
               }}
               leftIcon={<Plus className="w-4 h-4" />}
             >
@@ -356,12 +345,8 @@ export default function TemplatesPage() {
             <Button
               variant="primary"
               size="sm"
-              data-tutorial="new-template-btn"
               onClick={() => {
                 setIsAddModalOpen(true);
-                if (isLesson5 && tutorialStep === 0) {
-                  advanceTutorial();
-                }
               }}
               leftIcon={<Plus className="w-3.5 h-3.5" />}
             >
@@ -431,9 +416,9 @@ export default function TemplatesPage() {
         )}
 
         {/* Clean 2-column layout without nested scrollbars */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
           {/* Left Column: Template Selector & Editor (7 cols) */}
-          <div className="lg:col-span-7 space-y-6 min-w-0">
+          <div className="xl:col-span-7 space-y-6 min-w-0">
             <Card>
               <CardContent className="p-4 sm:p-6 space-y-6">
                 {/* Template Selector Bar */}
@@ -451,7 +436,6 @@ export default function TemplatesPage() {
                         <button
                           key={tpl.id}
                           type="button"
-                          data-tutorial={tpl.id === templates[0]?.id ? "template-item" : undefined}
                           onClick={() => handleSelectTemplate(tpl)}
                           className={`px-3 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 min-h-[38px] max-w-full ${
                             isSelected
@@ -572,7 +556,6 @@ export default function TemplatesPage() {
                   </div>
                   <textarea
                     id="template-body-input"
-                    data-tutorial="template-body"
                     ref={textareaRef}
                     rows={8}
                     maxLength={2000}
@@ -596,7 +579,6 @@ export default function TemplatesPage() {
                   </span>
                   <Button
                     variant="primary"
-                    data-tutorial="save-template-btn"
                     onClick={handleSave}
                     className="w-full sm:w-auto"
                     leftIcon={savedSuccess ? <Check className="w-4 h-4 text-emerald-200" /> : <Save className="w-4 h-4" />}
@@ -609,7 +591,7 @@ export default function TemplatesPage() {
           </div>
 
           {/* Right Column: Simulated WhatsApp Device Preview (5 cols, sticky on desktop) */}
-          <div className="lg:col-span-5 lg:sticky lg:top-6 space-y-4 min-w-0">
+          <div className="xl:col-span-5 xl:sticky xl:top-6 space-y-4 min-w-0">
             <Card>
               <CardContent className="p-4 sm:p-6 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -695,15 +677,8 @@ export default function TemplatesPage() {
             <input
               type="text"
               required
-              data-tutorial="template-name"
               value={newTplName}
               onChange={(e) => setNewTplName(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && isLesson5 && tutorialStep === 1 && newTplName.trim().length >= 2) {
-                  e.preventDefault();
-                  advanceTutorial();
-                }
-              }}
               placeholder="e.g. Quarterly Filter Upgrade Offer"
               className="w-full text-xs border border-gray-300 rounded-xl p-2.5 focus:ring-2 focus:ring-blue-500 outline-none"
             />
@@ -714,13 +689,9 @@ export default function TemplatesPage() {
               Template Trigger / Purpose
             </label>
             <select
-              data-tutorial="template-type"
               value={newTplType}
               onChange={(e) => {
                 setNewTplType(e.target.value as TemplateType);
-                if (isLesson5 && tutorialStep === 2) {
-                  advanceTutorial();
-                }
               }}
               className="w-full text-xs border border-gray-300 rounded-xl p-2.5 bg-white focus:ring-2 focus:ring-blue-500 outline-none"
             >
@@ -745,16 +716,13 @@ export default function TemplatesPage() {
               <span className="text-[10px] text-gray-400">Click tag to insert</span>
             </div>
 
-            <div data-tutorial="placeholder-chips" className="flex flex-wrap gap-1 mb-2">
+            <div className="flex flex-wrap gap-1 mb-2">
               {['{{customer_name}}', '{{service_name}}', '{{asset_name}}', '{{due_date}}', '{{business_phone}}'].map((t) => (
                 <button
                   key={t}
                   type="button"
                   onClick={() => {
                     setNewTplText((prev) => `${prev} ${t} `);
-                    if (isLesson5 && tutorialStep === 3) {
-                      advanceTutorial();
-                    }
                   }}
                   className="px-2 py-0.5 text-[10px] font-mono bg-blue-50 text-blue-700 border border-blue-200 rounded hover:bg-blue-100"
                 >
@@ -774,7 +742,6 @@ export default function TemplatesPage() {
               required
               rows={6}
               maxLength={2000}
-              data-tutorial="template-body"
               value={newTplText}
               onChange={(e) => setNewTplText(e.target.value)}
               placeholder="Hi {{customer_name}}, this is {{business_name}}..."
@@ -793,7 +760,6 @@ export default function TemplatesPage() {
             <Button
               variant="primary"
               type="submit"
-              data-tutorial="save-custom-template-btn"
               disabled={isSubmittingNew}
             >
               {isSubmittingNew ? 'Saving...' : 'Create Template'}

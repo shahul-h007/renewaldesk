@@ -1,0 +1,41 @@
+# RenewalDesk tests
+
+Run commands from the repository root using Node 20 or newer. Start with `npm ci` to install the locked dependencies.
+
+| Command | Coverage |
+| --- | --- |
+| `npm run test:list` | Print every test, diagnostic and script in this checkout. |
+| `npm test` | Run the credential-free test files independently and report all failures. |
+| `npm run test:tutorial` | Check the six-step practice flow, saved progress, billing input, service dates and data isolation. |
+| `npm run lint` | Check application code with ESLint. |
+| `npm run build` | Type-check and build the production app. |
+| `npm run test:browser` | Exercise the public demo tutorial at 320, 390, 768 and 1440 pixels. |
+| `npm run test:viewport` | Check eight public routes at six sizes, plus eight workspace routes when a test session is supplied. |
+| `npm run test:integration` | Run the two live Supabase suites against a disposable test environment. |
+
+## Browser checks
+
+Start a local build with `npm run build` and `npm start`. Use a second terminal to run the browser scripts. Set `RD_BROWSER` to the path of Chrome or Chromium, or use the Chromium version installed by Playwright. `RD_BASE_URL` defaults to `http://localhost:3000`.
+
+The [tutorial script](../scripts/tutorial-qa.ts) selects a sample customer, changes the interval, checks the WhatsApp draft, exits, reloads and resumes. It tests incorrect and correct booking responses, validates the fee, checks the next visit date and verifies that the original queue stays unchanged. It checks for unexpected writes and WhatsApp requests. It also checks replay and Escape.
+
+The [viewport script](../scripts/check-viewport-overflow.mjs) checks page width and visible controls. For protected routes, set `RD_TEST_STORAGE` to a Playwright storage-state file for a test workspace. Keep that file outside the repository. The script reports any skipped protected pages.
+
+## Coverage map
+
+| Area | Local test files |
+| --- | --- |
+| Guided practice | [Practice flow](practice.test.ts), [dialog and older positioning utilities](tutorial-coach-positioning.test.ts), [original lesson engine regression checks](interactive-tutorial.test.ts) |
+| Workspace UI | [Menus](dropdown-portal-positioning.test.ts), [undo](queue-status-undo.test.ts) |
+| Customer records | [Addresses](customer-address.test.ts), [archive and restore](customer-archive-and-restore.test.ts), [duplicate detection](import-duplicate-detection.test.ts), [missing assets](import-asset-fallback.test.ts) |
+| Service work | [Catalog presets](category-catalog-presets.test.ts), [recurrence](recurrence-and-service-types.test.ts), [messages](whatsapp-templates.test.ts), [template prompts](ai-prompt-generator.test.ts), [revenue](analytics-and-revenue.test.ts) |
+| Account and storage | [Schema checks](backend-schema-and-rls.test.ts), [loading and persistence](cloud-loading-and-persistence.test.ts), [hardening](security-hardening.test.ts) |
+| Billing | [Limits](billing-and-limits.test.ts), [trial rules](trial-and-billing.test.ts), [checkout configuration](razorpay-config-id.test.ts), [webhook simulations](webhook-audit.test.ts) |
+
+The old lesson engine and positioning tests cover legacy utilities. The active tutorial uses [practice state](../lib/practice.ts) and a native dialog. Use the practice and browser tests for that flow.
+
+## Tests that require separate services
+
+The [isolation](customer-multi-tenant-isolation.test.ts) and [end-to-end](live-e2e-workflow.test.ts) suites create accounts and data. Configure a disposable Supabase project in `.env.local`, review the scripts and set `RD_TEST_WORKSPACE=disposable` before invoking the integration command. The local runner reports these separately.
+
+Additional diagnostics cover [connectivity](check-live-connection.ts), [billing providers](check-billing-db-and-razorpay.ts), [category seeding](verify-remote-category-seeding.ts), [readiness](production-readiness-audit.ts) and [live smoke testing](../scripts/live-production-smoke-test.ts). Review the target environment and side effects before use. These scripts can access remote data, create records or perform cleanup. They run separately from the default tests.

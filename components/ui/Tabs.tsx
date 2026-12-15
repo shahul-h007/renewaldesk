@@ -27,12 +27,22 @@ export function Tabs({
   className,
   ariaLabel = 'Navigation tabs',
 }: TabsProps) {
+  function navigate(e: React.KeyboardEvent<HTMLElement>) {
+    const index = tabs.findIndex(t=>t.id===activeTab);
+    const next = {ArrowRight:(index+1)%tabs.length,ArrowLeft:(index+tabs.length-1)%tabs.length,Home:0,End:tabs.length-1}[e.key];
+    if (next===undefined || !tabs[next]) return;
+    e.preventDefault();
+    onChange(tabs[next].id);
+    const tab=e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next];
+    tab?.focus({preventScroll:true});
+    tab?.scrollIntoView({block:'nearest',inline:'nearest'});
+  }
   if (variant === 'underline') {
     return (
       <div className={cn('w-full max-w-full border-b border-gray-200 overflow-x-auto no-scrollbar', className)}>
         <nav
           className="flex space-x-6 min-w-max px-1"
-          role="tablist"
+          role="tablist" onKeyDown={navigate}
           aria-label={ariaLabel}
         >
           {tabs.map((tab) => {
@@ -44,7 +54,7 @@ export function Tabs({
                 role="tab"
                 id={`tab-${tab.id}`}
                 aria-selected={isActive}
-                aria-controls={`tabpanel-${tab.id}`}
+                type="button"
                 tabIndex={isActive ? 0 : -1}
                 onClick={() => onChange(tab.id)}
                 className={cn(
@@ -87,7 +97,7 @@ export function Tabs({
   return (
     <div className={cn('w-full max-w-full overflow-x-auto no-scrollbar py-1', className)}>
       <div
-        role="tablist"
+        role="tablist" onKeyDown={navigate}
         aria-label={ariaLabel}
         className="inline-flex items-center gap-1.5 p-1 bg-gray-100/90 rounded-xl min-w-max border border-gray-200/60"
       >
@@ -100,7 +110,7 @@ export function Tabs({
               role="tab"
               id={`tab-${tab.id}`}
               aria-selected={isActive}
-              aria-controls={`tabpanel-${tab.id}`}
+              type="button"
               tabIndex={isActive ? 0 : -1}
               onClick={() => onChange(tab.id)}
               className={cn(

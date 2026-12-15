@@ -425,13 +425,16 @@ test('RenewalDesk Tutorial Coach Card Positioning & Visibility Audit', async (t)
     assert.ok(totalChecks >= 144, `All ${totalChecks} step viewport checks successfully validated.`);
   });
 
-  await t.test('--- Suite 3: Z-Index, Portal & Modal Backdrop Audit ---', () => {
-    // 1. Verify TutorialCoach uses createPortal and z-[9999]
+  await t.test('--- Suite 3: Practice dialog, viewport and modal backdrops ---', () => {
+    // The practice dialog is in the browser top layer and scrolls internally.
     const coachSource = fs.readFileSync(path.join(__dirname, '../components/TutorialCoach.tsx'), 'utf8');
-    assert.ok(coachSource.includes('createPortal('), 'TutorialCoach must use createPortal to mount on document.body');
-    assert.ok(coachSource.includes('zIndex: 9999'), 'TutorialCoach must have zIndex: 9999 inline style');
-    assert.ok(coachSource.includes('targetModal') || coachSource.includes('isTargetInModal'), 'TutorialCoach must detect when target is inside modal');
-    assert.ok(coachSource.includes('9995'), 'TutorialCoach overlay scrim uses z-index 9995');
+    const css = fs.readFileSync(path.join(__dirname, '../app/workspace.css'), 'utf8');
+    assert.match(coachSource, /<dialog[^>]*aria-labelledby=/);
+    assert.match(coachSource, /\.showModal\(\)/);
+    assert.match(coachSource, /onCancel=/);
+    assert.match(css, /\.rd-guide-body\s*\{[^}]*overflow:auto/);
+    assert.match(css, /\.rd-guide-panel\s*\{[^}]*max-height:[^}]*dvh/);
+    assert.doesNotMatch(coachSource, /getBoundingClientRect|targetSelector|scrollIntoView/);
 
     // 2. Verify Modal.tsx does not use heavy blur
     const modalSource = fs.readFileSync(path.join(__dirname, '../components/ui/Modal.tsx'), 'utf8');

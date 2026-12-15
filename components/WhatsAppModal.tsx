@@ -1,12 +1,13 @@
 'use client';
 
+import { ActionDialog } from './ui/ActionDialog';
+
 import React, { useState, useEffect } from 'react';
 import { Customer, Asset, ServiceRecord } from '@/lib/types';
 import { useRenewalDesk } from '@/lib/store';
 import { interpolateTemplate, generateWhatsAppLink } from '@/lib/whatsapp';
 import { formatReadableDate } from '@/lib/due-date-engine';
 import { getCategoryMetadata } from '@/lib/catalog-presets';
-import { useTutorial } from './TutorialContext';
 import { X, Send, Copy, Check, MessageSquare } from 'lucide-react';
 
 interface WhatsAppModalProps {
@@ -15,16 +16,24 @@ interface WhatsAppModalProps {
   customer?: Customer;
   asset?: Asset;
   service?: ServiceRecord;
+  sample?: { templates: import('@/lib/types').WhatsAppTemplate[]; business: import('@/lib/types').BusinessProfile; contacted: () => void };
 }
 
-export function WhatsAppModal({ isOpen, onClose, customer, asset, service }: WhatsAppModalProps) {
-  const { templates, business, updateFollowUpStatus } = useRenewalDesk();
-  const { state: tutorialState, advance: advanceTutorial } = useTutorial();
+export function WhatsAppModal({ isOpen, onClose, customer, asset, service, sample }: WhatsAppModalProps) {
+  const store = useRenewalDesk();
+  const { templates, business } = sample || store;
+  const markContacted = (id: string) => {
+    if (sample) sample.contacted();
+    else store.updateFollowUpStatus(id, 'CONTACTED');
+  };
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>('');
   const [messageText, setMessageText] = useState<string>('');
   const [copied, setCopied] = useState(false);
+  const [copyError,setCopyError] = useState(false);
 
   useEffect(() => {
+    setCopyError(false);
+    setCopied(false);
     if (!service || !templates.length) return;
 
     // Pick best default template based on service urgency, avoiding custom templates in automatic selection
@@ -66,32 +75,34 @@ export function WhatsAppModal({ isOpen, onClose, customer, asset, service }: Wha
   if (!isOpen || !customer || !service) return null;
 
   const handleOpenWhatsApp = () => {
-    const link = generateWhatsAppLink(customer.phone, messageText);
-    window.open(link, '_blank');
+    if (!sample) {
+      const link = generateWhatsAppLink(customer.phone, messageText);
+      window.open(link, '_blank', 'noopener,noreferrer');
+    }
     // Auto mark as CONTACTED if currently NOT_CONTACTED
     if (service.followUpStatus === 'NOT_CONTACTED') {
-      updateFollowUpStatus(service.id, 'CONTACTED');
-    }
-    if (tutorialState.isActive && tutorialState.currentLesson === 3) {
-      advanceTutorial();
+      markContacted(service.id);
     }
     onClose();
   };
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(messageText);
-    setCopied(true);
-    if (service.followUpStatus === 'NOT_CONTACTED') {
-      updateFollowUpStatus(service.id, 'CONTACTED');
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(messageText);
+    } catch {
+      setCopyError(true);
+      return;
     }
-    if (tutorialState.isActive && tutorialState.currentLesson === 3) {
-      advanceTutorial();
+    setCopyError(false);
+    setCopied(true);
+    if (!sample && service.followUpStatus === 'NOT_CONTACTED') {
+      markContacted(service.id);
     }
     setTimeout(() => setCopied(false), 2000);
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 animate-fade-in">
+    <ActionDialog label="WhatsApp follow-up" onClose={onClose}>
       <div data-modal="whatsapp" className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]">
         {/* Modal Header */}
         <div className="px-6 py-4 bg-gray-50 border-b border-gray-200 flex items-center justify-between">
@@ -106,7 +117,7 @@ export function WhatsAppModal({ isOpen, onClose, customer, asset, service }: Wha
               </p>
             </div>
           </div>
-          <button
+          <button aria-label="Close dialog"
             onClick={onClose}
             className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
           >
@@ -121,7 +132,7 @@ export function WhatsAppModal({ isOpen, onClose, customer, asset, service }: Wha
             <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-2">
               Choose Reminder Template
             </label>
-            <div data-tutorial="whatsapp-template-select" className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2">
               {templates.map(tpl => (
                 <button
                   key={tpl.id}
@@ -141,15 +152,15 @@ export function WhatsAppModal({ isOpen, onClose, customer, asset, service }: Wha
           {/* WhatsApp Preview Box */}
           <div>
             <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-2">
-              Live WhatsApp Chat Preview
+              {sample ? 'Preview only · Nothing will be sent' : 'Message preview'}
             </label>
-            <div data-tutorial="whatsapp-preview" className="bg-[#EFEAE2] p-4 rounded-xl border border-gray-200 relative">
+            <div className="bg-[#EFEAE2] p-4 rounded-xl border border-gray-200 relative">
               <div className="max-w-[85%] bg-white rounded-lg rounded-tl-none p-3.5 shadow-sm space-y-2 border border-black/5">
                 <p className="text-xs font-semibold text-emerald-800">
                   {business.name}
                 </p>
                 <textarea
-                  value={messageText}
+                  aria-label="Reminder message" value={messageText}
                   onChange={(e) => setMessageText(e.target.value)}
                   rows={6}
                   className="w-full text-sm text-gray-800 bg-transparent border-0 focus:ring-0 resize-none p-0 outline-none leading-relaxed font-sans"
@@ -161,13 +172,14 @@ export function WhatsAppModal({ isOpen, onClose, customer, asset, service }: Wha
               </div>
             </div>
             <p className="text-[11px] text-gray-500 mt-1.5">
-              Tip: You can edit the text directly above before sending.
+              {sample ? 'This draft stays in the demo.' : 'Edit the text above, then review and send it in WhatsApp.'}
             </p>
           </div>
         </div>
 
         {/* Modal Footer */}
-        <div className="px-6 py-4 bg-gray-50 border-t border-gray-200 flex items-center justify-between">
+        {copyError && <p role="alert" className="p-2 text-red-700">Select the message and copy it manually.</p>}
+        <div className="rd-message-actions px-6 py-4 bg-gray-50 border-t border-gray-200 flex items-center justify-between">
           <button
             onClick={handleCopy}
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium text-gray-700 bg-white border border-gray-300 hover:bg-gray-100 transition-colors"
@@ -185,15 +197,14 @@ export function WhatsAppModal({ isOpen, onClose, customer, asset, service }: Wha
             </button>
             <button
               onClick={handleOpenWhatsApp}
-              data-tutorial="open-whatsapp-btn"
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs font-semibold text-white bg-[#25D366] hover:bg-[#128C7E] shadow-sm transition-all"
             >
               <Send className="w-4 h-4" />
-              Open WhatsApp (wa.me) & Mark Contacted
+              {sample ? 'Simulate sending' : 'Open WhatsApp'}
             </button>
           </div>
         </div>
       </div>
-    </div>
+    </ActionDialog>
   );
 }

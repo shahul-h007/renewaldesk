@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
+import './workspace.css';
 import { AuthProvider } from '@/lib/auth-context';
 import { RenewalDeskProvider } from '@/lib/store';
 import { ToastProvider } from '@/components/ui/Toast';

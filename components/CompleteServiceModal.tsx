@@ -1,11 +1,12 @@
 'use client';
 
+import { ActionDialog } from './ui/ActionDialog';
+
 import React, { useState, useEffect } from 'react';
 import { Customer, Asset, ServiceRecord, IntervalUnit } from '@/lib/types';
 import { useRenewalDesk } from '@/lib/store';
 import { calculateNextDueDate, formatReadableDate, formatIntervalDisplay } from '@/lib/due-date-engine';
 import { useToast } from './ui/Toast';
-import { useTutorial } from './TutorialContext';
 import { CheckCircle2, X, Calendar, ArrowRight, Clock } from 'lucide-react';
 
 interface CompleteServiceModalProps {
@@ -32,7 +33,6 @@ export function CompleteServiceModal({
   onComplete,
 }: CompleteServiceModalProps) {
   const { markServiceCompleted, business, catalog } = useRenewalDesk();
-  const { state: tutorialState, advance: advanceTutorial } = useTutorial();
   const toast = useToast();
   const todayStr = new Date().toISOString().split('T')[0];
 
@@ -41,10 +41,10 @@ export function CompleteServiceModal({
   const [intervalUnit, setIntervalUnit] = useState<IntervalUnit>('MONTHS');
   const [amountCollected, setAmountCollected] = useState(1200);
 
-  // Sync state when service changes
+  const sample = Boolean(onComplete);
   React.useEffect(() => {
     if (service) {
-      const cat = catalog.find(c => c.name.toLowerCase() === service.serviceName.toLowerCase());
+      const cat = sample ? undefined : catalog.find(c => c.name.toLowerCase() === service.serviceName.toLowerCase());
       const val = cat ? cat.intervalValue : (service.intervalValue ?? service.intervalMonths ?? 6);
       const unit = cat ? cat.intervalUnit : (service.intervalUnit ?? 'MONTHS');
       setIntervalValue(val);
@@ -52,7 +52,7 @@ export function CompleteServiceModal({
       setAmountCollected(service.serviceAmount || cat?.typicalPrice || 1200);
       setCompletedDate(new Date().toISOString().split('T')[0]);
     }
-  }, [service, catalog, isOpen]);
+  }, [service, catalog, isOpen, sample]);
 
   if (!isOpen || !customer || !service) return null;
 
@@ -65,15 +65,12 @@ export function CompleteServiceModal({
     } else {
       markServiceCompleted(service.id, completedDate, Number(amountCollected), intervalValue, intervalUnit);
     }
-    if (tutorialState.isActive && tutorialState.currentLesson === 4) {
-      advanceTutorial();
-    }
     toast.success(`Service completed! Next due date scheduled for ${nextDueCalculated}.`);
     onClose();
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 animate-fade-in">
+    <ActionDialog label="Complete service" onClose={onClose}>
       <div data-modal="complete-service" className="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col">
         {/* Header */}
         <div className="px-6 py-4 bg-emerald-50 border-b border-emerald-100 flex items-center justify-between">
@@ -88,7 +85,7 @@ export function CompleteServiceModal({
               </p>
             </div>
           </div>
-          <button
+          <button aria-label="Close dialog"
             onClick={onClose}
             className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
           >
@@ -97,7 +94,7 @@ export function CompleteServiceModal({
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-5">
+        <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-5 overflow-y-auto overscroll-contain">
           {/* Completion Date */}
           <div>
             <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
@@ -115,11 +112,11 @@ export function CompleteServiceModal({
           {/* Amount Collected */}
           <div>
             <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
-              Amount Collected ({business.currency})
+              Amount Collected ({onComplete ? '₹' : business.currency})
             </label>
             <div className="relative">
               <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-500 text-sm font-semibold">
-                {business.currency}
+                {onComplete ? '₹' : business.currency}
               </span>
               <input
                 type="number"
@@ -193,7 +190,6 @@ export function CompleteServiceModal({
             </button>
             <button
               type="submit"
-              data-tutorial="complete-submit"
               className="px-5 py-2.5 rounded-lg text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm flex items-center gap-2 transition-all"
             >
               <CheckCircle2 className="w-4 h-4" />
@@ -202,6 +198,6 @@ export function CompleteServiceModal({
           </div>
         </form>
       </div>
-    </div>
+    </ActionDialog>
   );
 }

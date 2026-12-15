@@ -1,6 +1,7 @@
 import React from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { PublicHeader } from '@/components/PublicHeader';
 import { BrandLogo } from '@/components/BrandLogo';
 import {
   FileText,
@@ -25,31 +26,9 @@ export const metadata: Metadata = {
 
 export default function TermsOfServicePage() {
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col font-sans text-slate-900 selection:bg-blue-100 selection:text-blue-900">
+    <div className="rd-public rd-terms min-h-screen flex flex-col font-sans text-slate-900 selection:bg-blue-100 selection:text-blue-900">
       {/* Top Navigation */}
-      <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <BrandLogo variant="mark" size="md" href="/" priority />
-
-          <nav className="flex items-center gap-3 sm:gap-6 text-xs font-semibold text-slate-600">
-            <Link href="/" className="hover:text-blue-600 transition-colors hidden sm:inline-block">
-              Home
-            </Link>
-            <Link href="/demo" className="hover:text-blue-600 transition-colors hidden sm:inline-block">
-              Live Demo
-            </Link>
-            <Link href="/privacy" className="hover:text-blue-600 transition-colors">
-              Privacy Policy
-            </Link>
-            <Link
-              href="/login"
-              className="px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-700 hover:text-slate-900 hover:bg-slate-100 transition-all border border-slate-200"
-            >
-              Log In
-            </Link>
-          </nav>
-        </div>
-      </header>
+      <PublicHeader/>
 
       {/* Hero / Header Section */}
       <div className="bg-white border-b border-slate-200 py-12 sm:py-16">

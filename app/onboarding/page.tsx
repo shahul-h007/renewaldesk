@@ -102,7 +102,7 @@ export default function OnboardingPage() {
         }
 
         await refreshBusinessContext();
-        router.push('/dashboard?tour=true');
+        router.push('/dashboard');
       } else {
         // LocalStorage / Demo fallback when Supabase is not configured
         const demoBiz = {
@@ -117,7 +117,7 @@ export default function OnboardingPage() {
         localStorage.setItem('rd_business', JSON.stringify(demoBiz));
         localStorage.setItem('rd_catalog', JSON.stringify(getPresetsForCategory(businessType)));
         localStorage.setItem('rd_templates', JSON.stringify(getInitialTemplatesForCategory(businessType)));
-        router.push('/dashboard?tour=true');
+        router.push('/dashboard');
       }
     } catch (err: any) {
       console.error('Onboarding error:', err);
@@ -141,14 +141,14 @@ export default function OnboardingPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8 animate-fade-in">
+    <div className="rd-entry min-h-screen flex flex-col justify-center py-12 sm:px-6 lg:px-8 animate-fade-in">
       <div className="sm:mx-auto sm:w-full sm:max-w-lg text-center">
         <div className="mb-3">
           <BrandLogo variant="mark" size="xl" href="/" priority />
         </div>
         <h2 className="text-xl font-bold text-gray-900">Welcome to RenewalDesk!</h2>
         <p className="mt-1 text-xs text-gray-500 max-w-sm mx-auto">
-          Let&apos;s set up your business workspace and automatically initialize your service catalog.
+          Choose your business type to start with the right services and reminders.
         </p>
       </div>
 
@@ -265,12 +265,12 @@ export default function OnboardingPage() {
             {/* Automated setup highlights */}
             <div className="p-4 bg-blue-50/70 border border-blue-200 rounded-xl space-y-2 mt-2">
               <span className="font-bold text-blue-950 block text-xs">
-                What RenewalDesk will configure for you:
+                Your workspace includes
               </span>
               <ul className="text-[11px] text-blue-800 space-y-1 list-disc list-inside">
-                <li>Isolated multi-tenant PostgreSQL schema secured by RLS</li>
-                <li>Standard service catalog with periodic recurrence intervals</li>
-                <li>5 pre-configured WhatsApp follow-up templates ready for outreach</li>
+                <li>Your business profile and customer list</li>
+                <li>Services with editable repeat intervals</li>
+                <li>Ready-to-edit WhatsApp reminders</li>
                 <li>Live conversion & revenue recovery reporting</li>
               </ul>
             </div>

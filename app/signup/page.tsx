@@ -2,6 +2,7 @@
 
 import React, { useState, Suspense } from 'react';
 import Link from 'next/link';
+import { AuthArt } from '@/components/AuthArt';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { getSafeInternalRedirect } from '@/lib/auth-utils';
@@ -98,14 +99,8 @@ function SignUpForm() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 relative overflow-hidden flex flex-col justify-center py-10 px-4 sm:px-6 lg:px-8">
-      {/* Background visual accents */}
-      <div className="absolute inset-0 bg-dot-grid pointer-events-none opacity-60" />
-      <div className="absolute top-0 left-1/4 w-96 h-96 bg-blue-100/60 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-indigo-100/50 rounded-full blur-3xl pointer-events-none" />
-
-      {/* Top back navigation */}
-      <div className="w-full max-w-5xl mx-auto mb-6 relative z-10 flex flex-wrap items-center justify-between gap-2">
+    <div className="rd-auth">
+      <div className="rd-back">
         <Link
           href="/"
           className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 hover:text-blue-600 transition-colors py-1 px-2.5 rounded-lg hover:bg-white/80"
@@ -117,13 +112,13 @@ function SignUpForm() {
           href="/demo"
           className="text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200/80 px-3 py-1 rounded-full hover:bg-amber-100 transition-colors"
         >
-          Test Live Sample Demo
+          Live demo
         </Link>
       </div>
 
-      <div className="w-full max-w-5xl mx-auto relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+      <div className="rd-account-grid">
         {/* Left/Main Column: Sign Up Card */}
-        <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-xl shadow-slate-200/50 p-6 sm:p-10 flex flex-col justify-between">
+        <div className="rd-auth-form">
           <div>
             {/* Brand Header */}
             <div className="mb-6">
@@ -131,7 +126,6 @@ function SignUpForm() {
                 variant="mark"
                 size="lg"
                 href="/"
-                subtitle="14-Day Free Trial • No Credit Card Required"
                 priority
               />
             </div>
@@ -141,7 +135,7 @@ function SignUpForm() {
                 Create your business account
               </h1>
               <p className="mt-1 text-xs text-slate-600">
-                Start tracking repeat customer due dates and recovering lost service revenue today.
+                Set up your workspace and start tracking service dates.
               </p>
             </div>
 
@@ -361,71 +355,8 @@ function SignUpForm() {
           </div>
         </div>
 
-        {/* Right Column: Desktop Value Proposition Showcase */}
-        <div className="hidden lg:flex lg:col-span-5 bg-gradient-to-br from-slate-900 via-slate-950 to-blue-950 rounded-2xl p-8 text-white flex-col justify-between border border-slate-800 relative overflow-hidden shadow-xl">
-          {/* Subtle glow circle */}
-          <div className="absolute -top-12 -right-12 w-48 h-48 bg-blue-500/10 rounded-full blur-2xl pointer-events-none" />
+        <AuthArt/>
 
-          <div>
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-500/20 border border-blue-400/30 text-blue-300 text-[11px] font-semibold mb-6">
-              <Zap className="w-3.5 h-3.5 text-blue-400" />
-              <span>Full Access During 14-Day Trial</span>
-            </div>
-
-            <h2 className="text-xl font-bold tracking-tight text-white mb-3">
-              Built specifically for home & equipment service businesses.
-            </h2>
-            <p className="text-xs text-slate-400 leading-relaxed mb-6">
-              Stop relying on scattered paper registers and forgotten WhatsApp notes. RenewalDesk keeps your loyal customer pipeline active 365 days a year.
-            </p>
-
-            {/* Feature bullets */}
-            <div className="space-y-4">
-              <div className="flex items-start gap-3 p-3 rounded-xl bg-white/5 border border-white/5">
-                <div className="w-7 h-7 rounded-lg bg-blue-500/20 flex items-center justify-center shrink-0 text-blue-400 mt-0.5">
-                  <Clock className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 className="text-xs font-bold text-slate-200">5-Minute Business Onboarding</h3>
-                  <p className="text-[11px] text-slate-400 mt-0.5">
-                    Enter your business details, default currency (₹), and service cycles immediately.
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3 p-3 rounded-xl bg-white/5 border border-white/5">
-                <div className="w-7 h-7 rounded-lg bg-emerald-500/20 flex items-center justify-center shrink-0 text-emerald-400 mt-0.5">
-                  <Smartphone className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 className="text-xs font-bold text-slate-200">Native WhatsApp Integration</h3>
-                  <p className="text-[11px] text-slate-400 mt-0.5">
-                    Click to launch official WhatsApp Web or mobile app with pre-composed respectful messages.
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3 p-3 rounded-xl bg-white/5 border border-white/5">
-                <div className="w-7 h-7 rounded-lg bg-indigo-500/20 flex items-center justify-center shrink-0 text-indigo-400 mt-0.5">
-                  <ShieldCheck className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 className="text-xs font-bold text-slate-200">Bank-Grade Tenant Privacy</h3>
-                  <p className="text-[11px] text-slate-400 mt-0.5">
-                    PostgreSQL Row Level Security ensures team members only view authorized company data.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-8 pt-6 border-t border-white/10">
-            <div className="flex items-center gap-2 text-[11px] text-slate-400">
-              <CheckCircle2 className="w-3.5 h-3.5 text-blue-400 shrink-0" />
-              <span>No credit card required. Cancel anytime with 1 click.</span>
-            </div>
-          </div>
-        </div>
       </div>
     </div>
   );

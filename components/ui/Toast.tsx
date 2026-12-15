@@ -111,7 +111,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       {toasts.length > 0 && (
         <div
           aria-live="polite"
-          className="fixed z-50 pointer-events-none inset-x-0 bottom-20 md:bottom-6 md:inset-x-auto md:right-6 flex flex-col items-center md:items-end gap-2 px-4 sm:px-0 max-w-full overflow-hidden"
+          className="fixed z-50 pointer-events-none inset-x-0 bottom-20 lg:bottom-6 md:inset-x-auto md:right-6 flex flex-col items-center md:items-end gap-2 px-4 sm:px-0 max-w-full overflow-hidden"
         >
         {toasts.map((toast) => {
           const icons = {

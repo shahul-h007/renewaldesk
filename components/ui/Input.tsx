@@ -36,7 +36,8 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     ref
   ) => {
     // Generate an ID if not provided, for accessible label pairing
-    const inputId = id || (typeof label === 'string' ? `input-${label.toLowerCase().replace(/\s+/g, '-')}` : undefined);
+    const uniqueId = React.useId();
+    const inputId = id || uniqueId;
     const errorId = error && inputId ? `${inputId}-error` : undefined;
     const helperId = helperText && inputId ? `${inputId}-helper` : undefined;
 

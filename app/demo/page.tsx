@@ -1,7 +1,9 @@
 'use client';
 
 import React, { useState } from 'react';
-import Link from 'next/link';
+import { PublicHeader } from '@/components/PublicHeader';
+import { QueueHeader, QueueStats } from '@/components/Queue';
+import { GuideButton } from '@/components/TutorialCoach';
 import { BrandLogo } from '@/components/BrandLogo';
 import {
   Sparkles,
@@ -98,7 +100,8 @@ function generateDemoServices(): ServiceRecord[] {
 export default function DemoPage() {
   const [customers] = useState<Customer[]>(INITIAL_DEMO_CUSTOMERS);
   const [assets] = useState<Asset[]>(INITIAL_DEMO_ASSETS);
-  const [services, setServices] = useState<ServiceRecord[]>(generateDemoServices);
+  const [services, setServices] = useState<ServiceRecord[]>([]);
+  React.useEffect(() => { setServices(generateDemoServices()); }, []);
   const [activeTab, setActiveTab] = useState<'ALL' | 'OVERDUE' | 'TODAY' | 'WEEK' | 'COMPLETED'>('OVERDUE');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -120,6 +123,8 @@ export default function DemoPage() {
     setServices(generateDemoServices());
     setSearchQuery('');
     setActiveTab('OVERDUE');
+    setWhatsappModalState({isOpen:false});
+    setCompleteModalState({isOpen:false});
   };
 
   const handleUpdateStatus = (serviceId: string, status: FollowUpStatus) => {
@@ -165,10 +170,7 @@ export default function DemoPage() {
   const completedServices = services.filter(s => s.followUpStatus === 'COMPLETED');
 
   const recoveredRevenue = completedServices.reduce((sum, s) => sum + (s.serviceAmount || 0), 0);
-  const potentialRevenue = [...overdueServices, ...todayServices, ...weekServices].reduce(
-    (sum, s) => sum + (s.serviceAmount || 0),
-    0
-  );
+
 
   // Filter queue
   let filtered = services.filter(s => {
@@ -203,230 +205,24 @@ export default function DemoPage() {
   });
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col font-sans">
-      {/* Top Demo Isolation Banner */}
-      <div className="sticky top-0 z-50 bg-amber-500 text-slate-950 px-4 py-2.5 shadow-sm border-b border-amber-600">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs font-medium">
-          <div className="flex items-center gap-2">
-            <span className="px-2 py-0.5 rounded-full bg-slate-950 text-amber-300 text-[10px] font-black uppercase tracking-wider shrink-0">
-              Live Demo Mode
-            </span>
-            <span>
-              Exploring sample workspace for <strong>Kochi Chill AC Care</strong>. Changes are local and do not modify any live database.
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              onClick={resetDemoState}
-              title="Reset sample data"
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-amber-600/30 hover:bg-amber-600/50 text-slate-950 font-semibold transition-colors"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>Reset Data</span>
-            </button>
-            <Link
-              href="/signup"
-              className="inline-flex items-center gap-1 px-3 py-1 rounded-md bg-slate-950 hover:bg-slate-900 text-white font-bold shadow-xs transition-colors"
-            >
-              <UserPlus className="w-3.5 h-3.5 text-amber-400" />
-              <span>Start Free Trial</span>
-            </Link>
-            <Link
-              href="/login"
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white hover:bg-slate-100 text-slate-900 font-semibold border border-amber-600/40 transition-colors"
-            >
-              <LogIn className="w-3.5 h-3.5" />
-              <span>Log In</span>
-            </Link>
-            <Link
-              href="/"
-              title="Return to homepage"
-              className="p-1 rounded-md text-slate-900 hover:bg-amber-400/40 transition-colors"
-            >
-              <Home className="w-4 h-4" />
-            </Link>
+    <div className="rd-public rd-demo">
+      <PublicHeader/>
+      <main className="rd-main">
+        <div className="rd-heading">
+          <div><h1>Try the follow-up queue</h1><p>Kochi Chill AC Care · Sample data only. No messages will be sent.</p></div>
+          <div className="rd-actions">
+            <button className="rd-quiet" onClick={resetDemoState}><RotateCcw size={16}/>Reset demo</button>
+            <GuideButton/>
           </div>
         </div>
-      </div>
-
-      {/* Main Demo Workspace Header */}
-      <header className="bg-white border-b border-slate-200 px-4 sm:px-8 py-4">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2.5">
-              <BrandLogo variant="icon" size="sm" priority />
-              <h1 className="text-xl font-bold text-slate-900">RenewalDesk — Follow-up Queue</h1>
-              <span className="text-xs px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-semibold border border-blue-200">
-                Interactive Preview
-              </span>
-            </div>
-            <p className="text-xs text-slate-500 mt-1">
-              Test how RenewalDesk surfaces due maintenance dates, generates 1-click WhatsApp messages, and recovers repeat revenue.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-500 font-medium">Ready to manage your real business?</span>
-            <Link
-              href="/signup"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 shadow-sm transition-all"
-            >
-              <span>Create Account</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-        </div>
-      </header>
-
-      {/* Demo Dashboard Body */}
-      <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
-        {/* Metric Cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
-          {/* Overdue */}
-          <div
-            onClick={() => setActiveTab('OVERDUE')}
-            className={`p-5 rounded-2xl bg-white border cursor-pointer transition-all shadow-xs ${
-              activeTab === 'OVERDUE' ? 'border-red-400 ring-2 ring-red-100' : 'border-slate-200 hover:border-red-200'
-            }`}
-          >
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Overdue</span>
-              <div className="w-8 h-8 rounded-lg bg-red-50 flex items-center justify-center text-red-600">
-                <AlertCircle className="w-4 h-4" />
-              </div>
-            </div>
-            <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-extrabold text-slate-900">{overdueServices.length}</span>
-              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-700">Action Required</span>
-            </div>
-            <p className="text-[11px] text-slate-500 mt-2">Passed recommended maintenance window</p>
-          </div>
-
-          {/* Due Today */}
-          <div
-            onClick={() => setActiveTab('TODAY')}
-            className={`p-5 rounded-2xl bg-white border cursor-pointer transition-all shadow-xs ${
-              activeTab === 'TODAY' ? 'border-orange-400 ring-2 ring-orange-100' : 'border-slate-200 hover:border-orange-200'
-            }`}
-          >
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Due Today</span>
-              <div className="w-8 h-8 rounded-lg bg-orange-50 flex items-center justify-center text-orange-600">
-                <Clock className="w-4 h-4" />
-              </div>
-            </div>
-            <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-extrabold text-slate-900">{todayServices.length}</span>
-              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-orange-100 text-orange-700">Contact Today</span>
-            </div>
-            <p className="text-[11px] text-slate-500 mt-2">Scheduled for periodic service today</p>
-          </div>
-
-          {/* Due This Week */}
-          <div
-            onClick={() => setActiveTab('WEEK')}
-            className={`p-5 rounded-2xl bg-white border cursor-pointer transition-all shadow-xs ${
-              activeTab === 'WEEK' ? 'border-amber-400 ring-2 ring-amber-100' : 'border-slate-200 hover:border-amber-200'
-            }`}
-          >
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Due This Week</span>
-              <div className="w-8 h-8 rounded-lg bg-amber-50 flex items-center justify-center text-amber-600">
-                <Calendar className="w-4 h-4" />
-              </div>
-            </div>
-            <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-extrabold text-slate-900">{weekServices.length}</span>
-              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Upcoming</span>
-            </div>
-            <p className="text-[11px] text-slate-500 mt-2">Due in the next 7 days</p>
-          </div>
-
-          {/* Recovered Revenue */}
-          <div
-            onClick={() => setActiveTab('COMPLETED')}
-            className={`p-5 rounded-2xl bg-white border cursor-pointer transition-all shadow-xs ${
-              activeTab === 'COMPLETED' ? 'border-emerald-400 ring-2 ring-emerald-100' : 'border-slate-200 hover:border-emerald-200'
-            }`}
-          >
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Recovered Revenue</span>
-              <div className="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center text-emerald-600">
-                <DollarSign className="w-4 h-4" />
-              </div>
-            </div>
-            <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-extrabold text-emerald-700">₹{formatINR(recoveredRevenue)}</span>
-              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                {completedServices.length} Done
-              </span>
-            </div>
-            <p className="text-[11px] text-slate-500 mt-2">Potential pending: ₹{formatINR(potentialRevenue)}</p>
-          </div>
-        </div>
-
-        {/* Filter Bar & Search */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
-          {/* Tabs */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            {[
-              { id: 'OVERDUE', label: 'Overdue', count: overdueServices.length, badge: 'bg-red-500' },
-              { id: 'TODAY', label: 'Due Today', count: todayServices.length, badge: 'bg-orange-500' },
-              { id: 'WEEK', label: 'Due This Week', count: weekServices.length, badge: 'bg-amber-500' },
-              { id: 'ALL', label: 'All Pending', count: overdueServices.length + todayServices.length + weekServices.length },
-              { id: 'COMPLETED', label: 'Completed', count: completedServices.length, badge: 'bg-emerald-600' },
-            ].map(tab => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id as any)}
-                className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
-                  activeTab === tab.id
-                    ? 'bg-blue-600 text-white shadow-xs'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                }`}
-              >
-                <span>{tab.label}</span>
-                <span
-                  className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
-                    activeTab === tab.id ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'
-                  }`}
-                >
-                  {tab.count}
-                </span>
-              </button>
-            ))}
-          </div>
-
-          {/* Search Bar */}
-          <div className="relative min-w-[240px]">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              placeholder="Search sample customer, area, AC..."
-              value={searchQuery}
-              onChange={e => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all"
-            />
-          </div>
-        </div>
-
-        {/* Follow-up Queue Table */}
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-          <div className="px-6 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700">
-              {activeTab} Queue ({filtered.length} customers)
-            </h2>
-            <span className="text-[11px] text-slate-400">
-              Interactive preview • Click WhatsApp to test 1-click links
-            </span>
-          </div>
-
+        <QueueStats active={activeTab} onChange={setActiveTab} counts={[overdueServices.length,todayServices.length,weekServices.length,completedServices.length]} amount={recoveredRevenue}/>
+        <div className="rd-queue">
+          <QueueHeader active={activeTab} count={filtered.length} search={searchQuery} setSearch={setSearchQuery} all={()=>setActiveTab('ALL')}/>
           {filtered.length === 0 ? (
             <div className="p-12 text-center text-slate-400 space-y-2">
               <CheckCircle2 className="w-10 h-10 text-emerald-500 mx-auto" />
               <p className="text-sm font-semibold text-slate-700">No customers in this queue</p>
-              <p className="text-xs">Great job! All customer reminders for this filter have been handled.</p>
+              <p className="text-xs">{searchQuery ? 'Try another name or clear the search.' : 'Select another list to see more visits.'}</p>
             </div>
           ) : (
             <div className="divide-y divide-slate-100">
@@ -436,8 +232,8 @@ export default function DemoPage() {
                 if (!customer) return null;
 
                 return (
-                  <div key={service.id} className="p-4 sm:px-6 hover:bg-slate-50/80 transition-colors">
-                    <FollowUpRow
+                  <div key={service.id} className="min-w-0">
+                    <FollowUpRow sample
                       service={service}
                       customer={customer}
                       asset={asset}
@@ -468,6 +264,7 @@ export default function DemoPage() {
 
       {/* Interactive WhatsApp Modal in Demo */}
       <WhatsAppModal
+        sample={{business:DEMO_BUSINESS, templates:DEFAULT_TEMPLATES,contacted:()=>{if(whatsappModalState.service) handleUpdateStatus(whatsappModalState.service.id,"CONTACTED")}}}
         isOpen={whatsappModalState.isOpen}
         onClose={() => setWhatsappModalState({ isOpen: false })}
         customer={whatsappModalState.customer}

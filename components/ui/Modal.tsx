@@ -31,8 +31,11 @@ export function Modal({
   showCloseButton = true,
   dataModal,
 }: ModalProps) {
+  const titleId = React.useId();
   const effectiveMaxWidth = size || maxWidth || 'lg';
   const overlayRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef(onClose);
+  useEffect(() => { closeRef.current = onClose; }, [onClose]);
   const dialogRef = useRef<HTMLDivElement>(null);
 
   // Lock body scroll when modal is open
@@ -50,19 +53,15 @@ export function Modal({
   useEffect(() => {
     if (!isOpen) return;
 
-    // Focus first focusable element inside dialog on open
+    const previous = document.activeElement;
     const focusableElements = dialogRef.current?.querySelectorAll<HTMLElement>(
       'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
     );
-    if (focusableElements && focusableElements.length > 0) {
-      setTimeout(() => {
-        focusableElements[0]?.focus();
-      }, 50);
-    }
+    const timer = requestAnimationFrame(() => focusableElements?.[0]?.focus({preventScroll:true}));
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        onClose();
+        closeRef.current();
         return;
       }
 
@@ -93,8 +92,12 @@ export function Modal({
     };
 
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+    return () => {
+      cancelAnimationFrame(timer);
+      window.removeEventListener('keydown', handleKeyDown);
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus({preventScroll:true});
+    };
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -111,7 +114,7 @@ export function Modal({
     <div
       ref={overlayRef}
       role="dialog"
-      aria-modal="true"
+      aria-modal="true" aria-labelledby={title ? titleId : undefined}
       onClick={(e) => {
         if (e.target === overlayRef.current) onClose();
       }}
@@ -124,7 +127,7 @@ export function Modal({
         className={cn(
           'w-full bg-white shadow-2xl flex flex-col overflow-hidden',
           // Mobile BottomSheet styles
-          'rounded-t-3xl sm:rounded-2xl max-h-[90vh] sm:max-h-[85vh] animate-slide-up sm:animate-none',
+          'rounded-t-3xl sm:rounded-2xl max-h-[94dvh] sm:max-h-[90dvh] animate-slide-up sm:animate-none',
           maxWidths[effectiveMaxWidth]
         )}
       >
@@ -140,12 +143,12 @@ export function Modal({
               {icon && <div className="shrink-0">{icon}</div>}
               <div className="min-w-0">
                 {title && (
-                  <h2 className="text-base sm:text-lg font-bold text-gray-900 truncate tracking-tight">
+                  <h2 id={titleId} className="text-lg font-bold text-gray-900 tracking-tight">
                     {title}
                   </h2>
                 )}
                 {description && (
-                  <p className="text-xs text-gray-500 truncate mt-0.5">
+                  <p className="text-sm text-gray-500 mt-1">
                     {description}
                   </p>
                 )}

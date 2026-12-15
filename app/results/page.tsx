@@ -21,48 +21,11 @@ import {
 import { formatINR } from '@/lib/format';
 import { formatAddressSummary } from '@/lib/address-utils';
 import { calculateResultsAnalytics, AnalyticsPeriod } from '@/lib/analytics-utils';
-import { useTutorial } from '@/components/TutorialContext';
-import { useToast } from '@/components/ui/Toast';
-import { Modal } from '@/components/ui/Modal';
-import { Button } from '@/components/ui/Button';
 
 export default function ResultsPage() {
-  const { services, customers, serviceHistory, business, isLoaded, hardDeleteCustomer, deleteCustomer } = useRenewalDesk();
+  const { services, customers, serviceHistory, business, isLoaded } = useRenewalDesk();
   const { isConfigured, isLoading: isAuthLoading } = useAuth();
-  const { state: tutorialState, complete: completeTutorial } = useTutorial();
-  const toast = useToast();
   const [selectedPeriod, setSelectedPeriod] = useState<AnalyticsPeriod>('ALL_TIME');
-  const [isDeletingPractice, setIsDeletingPractice] = useState(false);
-
-  const isFinishStep =
-    tutorialState.isActive &&
-    tutorialState.currentLesson === 8 &&
-    tutorialState.currentStep === 3;
-
-  const handleKeepPracticeCustomer = () => {
-    completeTutorial();
-    toast.success('Tutorial completed! Your practice customer is saved in your account.');
-  };
-
-  const handleRemovePracticeCustomer = async () => {
-    setIsDeletingPractice(true);
-    try {
-      if (tutorialState.practiceCustomerId) {
-        if (hardDeleteCustomer) {
-          await hardDeleteCustomer(tutorialState.practiceCustomerId);
-        } else {
-          deleteCustomer(tutorialState.practiceCustomerId);
-        }
-      }
-      completeTutorial();
-      toast.success('Tutorial completed! Practice customer permanently removed.');
-    } catch (err: any) {
-      console.warn('Could not delete practice customer:', err);
-      completeTutorial();
-    } finally {
-      setIsDeletingPractice(false);
-    }
-  };
 
   const isCloudLoading = isConfigured && (isAuthLoading || !isLoaded);
 
@@ -78,12 +41,12 @@ export default function ResultsPage() {
   if (isCloudLoading) {
     return (
       <AppShell
-        title="Recovered Revenue & ROI"
-        subtitle="Track the exact money recovered by bringing past customers back for repeat service."
+        title="Results"
+        subtitle="Review completed visits, revenue and follow-up activity."
       >
         <div className="space-y-6 animate-pulse">
           <div className="h-44 bg-gray-200 rounded-3xl" />
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
             {[1, 2, 3, 4].map((i) => (
               <div key={i} className="h-28 bg-white border border-gray-200 rounded-2xl p-4" />
             ))}
@@ -116,25 +79,25 @@ export default function ResultsPage() {
 
   return (
     <AppShell
-      title="Recovered Revenue & ROI"
-      subtitle="Track the exact money recovered by bringing past customers back for repeat service."
+      title="Results"
+      subtitle="Review completed visits, revenue and follow-up activity."
     >
       <div className="space-y-6 max-w-7xl mx-auto">
         {/* Date Filter Bar */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-gray-200/90 shadow-xs">
+        <div className="flex flex-col xl:flex-row items-start xl:items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-gray-200/90 shadow-xs">
           <div className="flex items-center gap-2">
             <Calendar className="w-4 h-4 text-gray-500" />
-            <span className="text-xs font-semibold text-gray-700">Reporting Period:</span>
+            <span className="text-xs font-semibold text-gray-700">Reporting period</span>
             <span className="text-xs text-gray-500 font-mono hidden md:inline">({dateSpanText})</span>
           </div>
 
-          <div className="w-full sm:w-auto overflow-x-auto no-scrollbar py-0.5">
-            <div className="inline-flex p-1 bg-gray-100 rounded-xl min-w-max">
+          <div className="rd-period">
+            <div className="p-1 bg-gray-100 rounded-xl">
               {periodOptions.map((opt) => {
                 const active = selectedPeriod === opt.id;
                 return (
                   <button
-                    key={opt.id}
+                    key={opt.id} aria-pressed={active}
                     onClick={() => setSelectedPeriod(opt.id)}
                     className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all min-h-[36px] whitespace-nowrap ${
                       active
@@ -151,30 +114,30 @@ export default function ResultsPage() {
         </div>
 
         {/* Hero Revenue & Pipeline Cards */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Confirmed Recovered Revenue */}
-          <div data-tutorial="results-funnel" className="lg:col-span-2 bg-gradient-to-r from-emerald-900 via-teal-900 to-blue-900 text-white rounded-3xl p-6 sm:p-8 shadow-lg relative overflow-hidden flex flex-col justify-between">
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+          {/* Revenue from completed visits */}
+          <div className="xl:col-span-2 bg-[#173ec1] text-white rounded-3xl p-6 sm:p-8 shadow-xs relative overflow-hidden flex flex-col justify-between">
             <div className="relative z-10 space-y-3">
-              <span className="text-xs font-bold uppercase tracking-wider text-emerald-300 flex items-center gap-1.5">
+              <span className="text-xs font-bold uppercase tracking-wider text-blue-100 flex items-center gap-1.5">
                 <Sparkles className="w-4 h-4" />
-                Confirmed Recovered Revenue ({analytics.bounds.label})
+                Revenue from completed visits ({analytics.bounds.label})
               </span>
               <div className="flex items-baseline gap-3 flex-wrap">
                 <span suppressHydrationWarning className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white font-mono">
                   {business.currency || '₹'}{formatINR(analytics.confirmedRevenue)}
                 </span>
-                <span className="text-xs sm:text-sm font-semibold px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                <span className="text-xs sm:text-sm font-semibold px-3 py-1 rounded-full bg-emerald-500/20 text-blue-100 border border-emerald-400/30">
                   {analytics.completedServicesCount} completed {analytics.completedServicesCount === 1 ? 'service' : 'services'}
                 </span>
               </div>
-              <p className="text-xs sm:text-sm text-emerald-100/90 leading-relaxed max-w-xl">
-                Actual fees collected from repeat services marked complete in RenewalDesk. Never counts speculative or future projections.
+              <p className="text-xs sm:text-sm text-blue-100 leading-relaxed max-w-xl">
+                Includes only repeat services marked complete.
               </p>
             </div>
 
-            <div className="relative z-10 pt-6 mt-4 border-t border-emerald-800/60 flex flex-wrap items-center justify-between gap-3 text-xs text-emerald-200">
+            <div className="relative z-10 pt-6 mt-4 border-t border-emerald-800/60 flex flex-wrap items-center justify-between gap-3 text-xs text-blue-100">
               <span>
-                Avg. Ticket Size: <strong className="text-white font-mono">{business.currency || '₹'}{formatINR(analytics.averageTicketSize)}</strong>
+                Average bill: <strong className="text-white font-mono">{business.currency || '₹'}{formatINR(analytics.averageTicketSize)}</strong>
               </span>
               <span>
                 Distinct Customers Served: <strong className="text-white font-mono">{analytics.completedCustomersCount}</strong>
@@ -219,7 +182,7 @@ export default function ResultsPage() {
         </div>
 
         {/* Operational KPI Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           {/* Customer Base & Cycle Coverage */}
           <Card className="p-5 space-y-2">
             <div className="flex items-center justify-between text-gray-500">
@@ -435,56 +398,6 @@ export default function ResultsPage() {
         </Card>
       </div>
 
-      {/* Tutorial Completion & Practice Customer Choice Modal */}
-      <Modal
-        isOpen={isFinishStep}
-        onClose={handleKeepPracticeCustomer}
-        title="You're ready!"
-        description="You have mastered the complete RenewalDesk workflow: Remember -> Remind -> Book -> Repeat."
-        size="md"
-      >
-        <div data-tutorial="tutorial-finish-card" data-modal="completion-modal" className="py-2 space-y-4">
-          <div className="p-4 bg-emerald-50 rounded-2xl border border-emerald-200/80 flex items-start gap-3">
-            <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
-            <div className="space-y-1 text-xs">
-              <p className="font-bold text-emerald-950">Tutorial Completed Successfully</p>
-              <p className="text-emerald-800 leading-relaxed">
-                You know how to add customers, follow up on WhatsApp in 1 click, track customer replies, and log repeat revenue.
-              </p>
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <label className="block text-xs font-bold text-gray-900">
-              What would you like to do with your practice customer?
-            </label>
-            <p className="text-[11px] text-gray-500 leading-normal">
-              You can keep the customer in your account to continue testing, or remove it permanently right now so your queue starts completely fresh.
-            </p>
-          </div>
-
-          <div className="pt-3 border-t border-gray-100 flex flex-col sm:flex-row items-center justify-end gap-2.5">
-            <Button
-              variant="outline"
-              size="md"
-              onClick={handleRemovePracticeCustomer}
-              disabled={isDeletingPractice}
-              className="w-full sm:w-auto text-xs text-red-600 border-red-200 hover:bg-red-50 hover:border-red-300"
-            >
-              {isDeletingPractice ? 'Removing...' : 'Remove permanently'}
-            </Button>
-            <Button
-              variant="primary"
-              size="md"
-              onClick={handleKeepPracticeCustomer}
-              disabled={isDeletingPractice}
-              className="w-full sm:w-auto text-xs"
-            >
-              Keep practice customer
-            </Button>
-          </div>
-        </div>
-      </Modal>
     </AppShell>
   );
 }

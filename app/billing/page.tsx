@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 
 export default function BillingPage() {
-  const { business: authBiz } = useAuth();
+  const { business: authBiz, isConfigured } = useAuth();
 
   const [isLoading, setIsLoading] = useState(true);
   const [data, setData] = useState<any>(null);
@@ -32,16 +32,17 @@ export default function BillingPage() {
   const toast = useToast();
 
   const fetchBillingData = useCallback(async () => {
-    if (!authBiz?.id) return;
+    if (!authBiz?.id) { setIsLoading(false); return; }
     setIsLoading(true);
     try {
       const res = await fetch(`/api/billing/usage?businessId=${authBiz.id}`);
+      if (!res.ok) throw new Error("Billing unavailable");
       if (res.ok) {
         const json = await res.json();
         setData(json);
       }
     } catch (e: any) {
-      console.error('Failed to load billing details', e);
+      setData(null);
     } finally {
       setIsLoading(false);
     }
@@ -118,8 +119,8 @@ export default function BillingPage() {
 
   return (
     <AppShell
-      title="Billing & Capacity Management"
-      subtitle="Manage your active plan, customer capacity limit, and subscription renewal."
+      title="Billing"
+      subtitle="Check your plan, customer limit and next payment."
     >
       <div className="max-w-4xl mx-auto space-y-6">
         {cancelMessage && (
@@ -160,8 +161,14 @@ export default function BillingPage() {
           </div>
         )}
 
-        {/* Current Plan Overview Card */}
-        <Card>
+        {isLoading && !data ? <p role="status">Loading plan details…</p> : !data?.usage ? (
+          <div className="bg-white rounded-2xl border p-6 space-y-4">
+            <h2 className="text-lg font-bold">{isConfigured ? 'Plan details unavailable' : 'Sample workspace'}</h2>
+            <p>{isConfigured ? 'We could not load your current plan. Check your connection and try again.' : 'Billing is available in a connected business account.'}</p>
+            {isConfigured && <Button onClick={fetchBillingData} variant="outline">Try again</Button>}
+            <Link className="rd-cta" href="/pricing">Compare plans</Link>
+          </div>
+        ) : <Card>
           <CardContent className="p-4 sm:p-8 space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-100 pb-6">
               <div>
@@ -341,7 +348,7 @@ export default function BillingPage() {
               </div>
             )}
           </CardContent>
-        </Card>
+        </Card>}
 
         {/* Feature Entitlements Guarantee */}
         <Card>
