@@ -24,6 +24,10 @@ export async function updateSession(request: NextRequest) {
 
   const pathname = request.nextUrl.pathname;
 
+  // This GET handler refreshes its own session and checks membership before
+  // reading workspace data. Avoid a second Auth round trip for the same request.
+  if (pathname === '/api/billing/usage' && request.method === 'GET') return response;
+
   // Protected operational routes requiring authentication
   const isProtectedPath = [
     '/dashboard',

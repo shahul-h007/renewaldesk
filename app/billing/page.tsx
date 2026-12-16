@@ -1,422 +1,220 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
-import Link from 'next/link';
+import { Suspense, useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { ArrowDown, CheckCircle2, Users } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
-import { useAuth } from '@/lib/auth-context';
-import { Button } from '@/components/ui/Button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
-import { Badge } from '@/components/ui/Badge';
+import { PlanPicker } from '@/components/PlanPicker';
 import { Modal } from '@/components/ui/Modal';
 import { useToast } from '@/components/ui/Toast';
-import {
-  CreditCard,
-  Users,
-  AlertTriangle,
-  ArrowRight,
-  CheckCircle2,
-  XCircle,
-  Loader2,
-} from 'lucide-react';
+import { useAuth } from '@/lib/auth-context';
+import { FREE_TRIAL_DURATION_DAYS, FREE_TRIAL_MAX_CUSTOMERS, TrialInfo, getPlanById } from '@/lib/billing/plans';
+import { CustomerCapacityUsage } from '@/lib/billing/types';
+import { formatINR } from '@/lib/format';
+import { Checkout } from './Checkout';
 
-export default function BillingPage() {
-  const { business: authBiz, isConfigured } = useAuth();
+interface BillingData {
+  role: 'owner' | 'manager' | 'staff';
+  trial: TrialInfo;
+  usage: CustomerCapacityUsage & { currentPeriodEnd: string | null; cancelAtPeriodEnd: boolean };
+  subscription: { lifetime_slot_number?: number } | null;
+  paymentsConfigured: boolean;
+  lifetimeSlotsTotal: number;
+  lifetimeSlotsClaimed: number;
+}
 
-  const [isLoading, setIsLoading] = useState(true);
-  const [data, setData] = useState<any>(null);
-  const [cancelling, setCancelling] = useState(false);
-  const [cancelMessage, setCancelMessage] = useState<string | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [activatingTrial, setActivatingTrial] = useState(false);
-  const [showCancelModal, setShowCancelModal] = useState(false);
-  const toast = useToast();
+function dateLabel(date: string) {
+  return new Date(date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+}
 
-  const fetchBillingData = useCallback(async () => {
-    if (!authBiz?.id) { setIsLoading(false); return; }
-    setIsLoading(true);
-    try {
-      const res = await fetch(`/api/billing/usage?businessId=${authBiz.id}`);
-      if (!res.ok) throw new Error("Billing unavailable");
-      if (res.ok) {
-        const json = await res.json();
-        setData(json);
-      }
-    } catch (e: any) {
-      setData(null);
-    } finally {
-      setIsLoading(false);
+function CurrentPlan({ data, busy, startTrial, cancel }: {
+  data: BillingData;
+  busy: boolean;
+  startTrial: () => void;
+  cancel: () => void;
+}) {
+  const { trial, usage, role, subscription } = data;
+  const plan = getPlanById(usage.planId);
+  const isOwner = role === 'owner';
+  const monthly = plan?.interval === 'monthly';
+  const slot = subscription?.lifetime_slot_number;
+  const percentage = Math.min(100, Math.round(usage.activeCount / Math.max(1, usage.maxCapacity) * 100));
+  const status = plan ? (usage.cancelAtPeriodEnd ? 'Ending' : 'Active') : trial.countdownLabel;
+
+  function description() {
+    if (plan?.isLifetime) return `₹${formatINR(plan.priceINR)} once · No recurring fees${slot ? ' · Seat #' + slot : ''}`;
+    if (plan) {
+      const end = usage.currentPeriodEnd && dateLabel(usage.currentPeriodEnd);
+      const renewal = usage.cancelAtPeriodEnd ? `Access ends ${end || 'after this billing cycle'}`
+        : end ? `Renews on ${end}` : 'Renews monthly';
+      return `₹${formatINR(plan.priceINR)}/month · ${renewal}`;
     }
-  }, [authBiz?.id]);
-
-  useEffect(() => {
-    fetchBillingData();
-  }, [fetchBillingData]);
-
-  const handleStartTrial = async () => {
-    if (!authBiz?.id) return;
-    setActivatingTrial(true);
-    setErrorMessage(null);
-    try {
-      const res = await fetch('/api/billing/trial/start', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ businessId: authBiz.id }),
-      });
-      const result = await res.json();
-      if (!res.ok) {
-        throw new Error(result.error || 'Failed to start free trial.');
-      }
-      await fetchBillingData();
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Unable to start trial.');
-    } finally {
-      setActivatingTrial(false);
-    }
-  };
-
-  const executeCancelSubscription = async () => {
-    setCancelling(true);
-    setCancelMessage(null);
-    setErrorMessage(null);
-
-    try {
-      const res = await fetch('/api/billing/cancel', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ businessId: authBiz?.id }),
-      });
-      const result = await res.json();
-      if (!res.ok) {
-        throw new Error(result.error || 'Failed to cancel subscription.');
-      }
-      setCancelMessage(result.message);
-      toast.success(result.message || 'Subscription cancelled successfully.');
-      await fetchBillingData();
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Unable to cancel subscription.');
-      toast.error(err.message || 'Unable to cancel subscription.');
-    } finally {
-      setCancelling(false);
-    }
-  };
-
-  const usage = data?.usage || {
-    activeCount: 0,
-    archivedCount: 0,
-    maxCapacity: 0,
-    remainingCapacity: 0,
-    isAtCapacity: false,
-    planId: 'not_started',
-    planName: 'Trial Not Started',
-    isLifetime: false,
-    status: 'incomplete',
-  };
-
-  const trial = data?.trial;
-  const sub = data?.subscription;
-  const isOwner = data?.role === 'owner';
-  const percentage = Math.min(100, Math.round((usage.activeCount / Math.max(1, usage.maxCapacity)) * 100));
+    if (trial.isNotStarted) return `Try all features with ${FREE_TRIAL_MAX_CUSTOMERS} active customers. No card required.`;
+    if (trial.isExpired) return 'Your records are safe. Choose a plan to add or import customers again.';
+    return `Ends ${trial.expiresAt ? dateLabel(trial.expiresAt) : 'soon'} · No automatic charge`;
+  }
 
   return (
-    <AppShell
-      title="Billing"
-      subtitle="Check your plan, customer limit and next payment."
-    >
-      <div className="max-w-4xl mx-auto space-y-6">
-        {cancelMessage && (
-          <div
-            role="alert"
-            className="p-4 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-900 text-xs flex items-center justify-between"
-          >
-            <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-              <span>{cancelMessage}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setCancelMessage(null)}
-              className="font-bold text-emerald-700 p-1"
-            >
-              ×
-            </button>
-          </div>
+    <section aria-label="Current plan" className="grid gap-5 lg:grid-cols-2 lg:items-center">
+      <div>
+        <div className="text-xs font-bold text-slate-600">Current plan</div>
+        <div className="flex flex-wrap items-center gap-2.5 my-1.5">
+          <h2 className="font-bold text-2xl">{plan?.name || `${FREE_TRIAL_DURATION_DAYS}-day free trial`}</h2>
+          <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${trial.isExpired || usage.cancelAtPeriodEnd
+            ? 'bg-orange-50 text-orange-800' : trial.isNotStarted ? 'bg-slate-100 text-slate-600' : 'bg-emerald-50 text-emerald-800'}`}>
+            {status}
+          </span>
+        </div>
+        <p className="text-sm text-slate-600">{description()}</p>
+        {monthly && isOwner && !usage.cancelAtPeriodEnd && (
+          <button className="text-sm text-red-700 underline underline-offset-4 min-h-11" disabled={busy} onClick={cancel}>
+            Cancel subscription
+          </button>
         )}
-
-        {errorMessage && (
-          <div
-            role="alert"
-            className="p-4 rounded-xl border border-red-200 bg-red-50 text-red-900 text-xs flex items-center justify-between"
-          >
-            <div className="flex items-center gap-2">
-              <XCircle className="w-4 h-4 text-red-600" />
-              <span>{errorMessage}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setErrorMessage(null)}
-              className="font-bold text-red-700 p-1"
-            >
-              ×
-            </button>
-          </div>
-        )}
-
-        {isLoading && !data ? <p role="status">Loading plan details…</p> : !data?.usage ? (
-          <div className="bg-white rounded-2xl border p-6 space-y-4">
-            <h2 className="text-lg font-bold">{isConfigured ? 'Plan details unavailable' : 'Sample workspace'}</h2>
-            <p>{isConfigured ? 'We could not load your current plan. Check your connection and try again.' : 'Billing is available in a connected business account.'}</p>
-            {isConfigured && <Button onClick={fetchBillingData} variant="outline">Try again</Button>}
-            <Link className="rd-cta" href="/pricing">Compare plans</Link>
-          </div>
-        ) : <Card>
-          <CardContent className="p-4 sm:p-8 space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-100 pb-6">
-              <div>
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <h2 className="text-xl font-bold text-gray-900 tracking-tight">
-                    {trial && !trial.isConverted ? (
-                      trial.isNotStarted
-                        ? '14-Day Free Trial (Not Activated)'
-                        : trial.isExpired
-                        ? '14-Day Free Trial (Expired)'
-                        : '14-Day Free Trial'
-                    ) : (
-                      `${usage.planName} Plan`
-                    )}
-                  </h2>
-
-                  {usage.isLifetime ? (
-                    <Badge variant="neutral">
-                      Founding Lifetime {sub?.lifetime_slot_number ? `(Seat #${sub.lifetime_slot_number})` : ''}
-                    </Badge>
-                  ) : trial && !trial.isConverted ? (
-                    trial.isNotStarted ? (
-                      <Badge variant="warning">{trial.countdownLabel}</Badge>
-                    ) : trial.isExpired ? (
-                      <Badge variant="danger">{trial.countdownLabel}</Badge>
-                    ) : (
-                      <Badge variant="neutral">{trial.countdownLabel}</Badge>
-                    )
-                  ) : usage.status === 'active' ? (
-                    <Badge variant="success" dot>
-                      Active
-                    </Badge>
-                  ) : (
-                    <Badge variant="neutral">Standard</Badge>
-                  )}
-                </div>
-
-                <p className="text-xs text-gray-500 mt-1.5 leading-relaxed">
-                  {usage.isLifetime
-                    ? 'One-time payment active. No recurring fees while RenewalDesk service operates.'
-                    : trial && !trial.isConverted
-                    ? trial.isNotStarted
-                      ? 'Start your trial to unlock 25 active customers for 14 days. No credit card required.'
-                      : trial.isExpired
-                      ? 'Your trial expired. All customer records are preserved, but adding new customers is paused.'
-                      : `Active trial expires on ${new Date(trial.expiresAt).toLocaleDateString('en-IN', {
-                          day: 'numeric',
-                          month: 'short',
-                          year: 'numeric',
-                        })}. No auto-charge.`
-                    : sub?.current_period_end
-                    ? `Renews on ${new Date(sub.current_period_end).toLocaleDateString('en-IN', {
-                        day: 'numeric',
-                        month: 'short',
-                        year: 'numeric',
-                      })}`
-                    : 'Monthly recurring subscription.'}
-                </p>
-              </div>
-
-              <div className="flex items-center gap-3">
-                {trial && trial.isNotStarted ? (
-                  isOwner && (
-                    <Button
-                      variant="primary"
-                      onClick={handleStartTrial}
-                      disabled={activatingTrial}
-                      leftIcon={activatingTrial ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : undefined}
-                      rightIcon={!activatingTrial ? <ArrowRight className="w-3.5 h-3.5" /> : undefined}
-                    >
-                      {activatingTrial ? 'Activating...' : 'Start 14-Day Free Trial'}
-                    </Button>
-                  )
-                ) : (
-                  <Link href="/pricing">
-                    <Button
-                      variant="primary"
-                      rightIcon={<ArrowRight className="w-3.5 h-3.5" />}
-                    >
-                      {trial && trial.isExpired ? 'Choose a Paid Plan' : 'Upgrade / Change Plan'}
-                    </Button>
-                  </Link>
-                )}
-              </div>
-            </div>
-
-            {/* Active Customer Capacity Progress */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between text-xs">
-                <div className="flex items-center gap-2">
-                  <Users className="w-4 h-4 text-blue-600" />
-                  <span className="font-bold text-gray-800">Active Customer Capacity</span>
-                </div>
-                <div className="font-mono text-xs">
-                  <span className="font-black text-gray-900">{usage.activeCount.toLocaleString('en-IN')}</span>
-                  <span className="text-gray-400"> / {usage.maxCapacity.toLocaleString('en-IN')} customers</span>
-                  <span className="text-gray-500 font-semibold ml-1.5">({percentage}%)</span>
-                </div>
-              </div>
-
-              <div className="w-full h-2.5 bg-gray-100 rounded-full overflow-hidden">
-                <div
-                  className={`h-full transition-all duration-500 ${
-                    percentage >= 90 ? 'bg-red-500' : percentage >= 75 ? 'bg-amber-500' : 'bg-blue-600'
-                  }`}
-                  style={{ width: `${percentage}%` }}
-                />
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-gray-500 pt-1">
-                <span>{usage.remainingCapacity.toLocaleString('en-IN')} available spots remaining</span>
-                <span>{usage.archivedCount.toLocaleString('en-IN')} archived records preserved</span>
-              </div>
-            </div>
-
-            {/* Warning Banner when near or at capacity, or expired */}
-            {trial?.isExpired ? (
-              <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-xs text-red-900 flex items-start gap-3">
-                <AlertTriangle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
-                <div className="flex-1 space-y-1">
-                  <p className="font-bold">Free Trial Expired</p>
-                  <p className="text-red-800 leading-relaxed">
-                    Your 14-day trial has concluded. All your historical customer and service records are preserved and readable, but creating or importing new customers is paused. Choose a paid plan to resume adding customers.
-                  </p>
-                  <div className="pt-2">
-                    <Link href="/pricing">
-                      <Button variant="danger" size="sm" rightIcon={<ArrowRight className="w-3 h-3" />}>
-                        Choose a Paid Plan
-                      </Button>
-                    </Link>
-                  </div>
-                </div>
-              </div>
-            ) : usage.isAtCapacity && usage.maxCapacity > 0 ? (
-              <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start gap-3">
-                <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                <div className="flex-1 space-y-1">
-                  <p className="font-bold">Active Customer Capacity Limit Reached</p>
-                  <p className="text-amber-800 leading-relaxed">
-                    Your workspace has reached its limit of {usage.maxCapacity} active customers. New customer creation and imports are paused until you upgrade or archive inactive records. Existing records and schedules remain fully operational.
-                  </p>
-                  <div className="pt-2">
-                    <Link href="/pricing">
-                      <Button variant="primary" size="sm" rightIcon={<ArrowRight className="w-3 h-3" />}>
-                        Upgrade Plan Capacity
-                      </Button>
-                    </Link>
-                  </div>
-                </div>
-              </div>
-            ) : null}
-
-            {/* Cancellation section for monthly plans */}
-            {!usage.isLifetime && sub?.status === 'active' && !sub?.cancel_at_period_end && isOwner && (
-              <div className="pt-4 border-t border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                <div>
-                  <p className="font-semibold text-gray-800">Cancel Subscription</p>
-                  <p className="text-gray-500 text-[11px]">
-                    You will retain access until the end of your billing cycle.
-                  </p>
-                </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setShowCancelModal(true)}
-                  disabled={cancelling}
-                  className="text-red-700 hover:bg-red-50 hover:text-red-800 border-red-200"
-                >
-                  {cancelling ? 'Cancelling...' : 'Cancel Subscription'}
-                </Button>
-              </div>
-            )}
-
-            {sub?.cancel_at_period_end && (
-              <div className="p-3.5 rounded-xl bg-gray-50 border border-gray-200 text-xs text-gray-600">
-                Your subscription is scheduled for cancellation at the end of the current billing cycle. Access remains active until then.
-              </div>
-            )}
-          </CardContent>
-        </Card>}
-
-        {/* Feature Entitlements Guarantee */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-xs uppercase tracking-wider text-gray-400 font-bold">
-              All Features Included Across Plans & Trial
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="pt-0">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-gray-700">
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>WhatsApp Click-to-Chat Reminders</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>Full Service Recurrence Engine</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>Multi-Appliance Customer Profiles</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>Excel / CSV Customer Spreadsheet Importer</span>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
       </div>
-
-      {/* Subscription Cancellation Confirmation Modal */}
-      <Modal
-        isOpen={showCancelModal}
-        onClose={() => setShowCancelModal(false)}
-        title="Cancel Monthly Subscription"
-        description="Are you sure you want to cancel your monthly subscription? You will retain access until the end of your current paid billing period."
-        footer={
-          <div className="flex items-center justify-end gap-2.5">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setShowCancelModal(false)}
-            >
-              Keep Subscription
-            </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              disabled={cancelling}
-              onClick={async () => {
-                setShowCancelModal(false);
-                await executeCancelSubscription();
-              }}
-              className="bg-red-600 hover:bg-red-700 text-white"
-            >
-              {cancelling ? 'Cancelling...' : 'Confirm Cancellation'}
-            </Button>
+      {trial.isNotStarted ? (
+        <div className="lg:text-right">
+          {isOwner ? (
+            <button className="rd-cta" disabled={busy} onClick={startTrial}>
+              Start {FREE_TRIAL_DURATION_DAYS}-Day Free Trial
+            </button>
+          ) : <p className="text-sm">Ask the workspace owner to start the trial.</p>}
+        </div>
+      ) : (
+        <div>
+          <div className="flex items-center justify-between flex-wrap gap-2 text-sm font-bold">
+            <span className="inline-flex gap-2 items-center"><Users size={17} />Active customers</span>
+            <span>{formatINR(usage.activeCount)} / {formatINR(usage.maxCapacity)}</span>
           </div>
-        }
-      >
-        <div className="p-3 bg-red-50 text-red-900 border border-red-200 rounded-xl text-xs space-y-1">
-          <p className="font-bold">Cancellation terms:</p>
-          <p className="text-red-700 text-[11px] leading-relaxed">
-            Your workspace capacity will remain active until your current billing period ends. No subsequent renewals will be charged to your payment method.
+          <div role="progressbar" aria-label="Customer capacity used" aria-valuenow={percentage}
+            className="my-3 h-2 rounded-full bg-slate-100 overflow-hidden">
+            <div className={`h-full rounded-full ${usage.isAtCapacity ? 'bg-orange-500' : 'bg-blue-600'}`}
+              style={{ width: percentage + '%' }} />
+          </div>
+          <p className="text-sm text-slate-600">
+            {trial.isExpired ? 'New customers paused' : usage.isAtCapacity ? 'Limit reached. Archive customers or upgrade.'
+              : `${formatINR(usage.remainingCapacity)} spots left`} · {formatINR(usage.archivedCount)} archived
           </p>
         </div>
+      )}
+    </section>
+  );
+}
+
+function BillingWorkspace({ businessId }: { businessId?: string }) {
+  const requestedId = useSearchParams().get('plan');
+  const [data, setData] = useState<BillingData>();
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const [error, setError] = useState('');
+  const toast = useToast();
+
+  const refresh = useCallback(async (signal?: AbortSignal) => {
+    if (!businessId) return;
+    setLoading(true);
+    try {
+      const res = await fetch('/api/billing/usage?businessId=' + encodeURIComponent(businessId), {
+        signal, cache: 'no-store',
+      });
+      if (!res.ok) throw new Error('Billing unavailable');
+      const result = await res.json();
+      if (!signal?.aborted) setData(result.usage && result.trial ? result : undefined);
+    } catch {
+      if (!signal?.aborted) setData(undefined);
+    } finally {
+      if (!signal?.aborted) setLoading(false);
+    }
+  }, [businessId]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void refresh(controller.signal);
+    return () => controller.abort();
+  }, [refresh]);
+
+  async function update(action: 'trial/start' | 'cancel') {
+    setConfirmCancel(false);
+    setBusy(true);
+    setError('');
+    try {
+      const res = await fetch('/api/billing/' + action, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ businessId }),
+      });
+      const result = await res.json();
+      if (!res.ok) throw new Error(result.error || 'Could not update your plan.');
+      toast.success(action === 'cancel' ? 'Cancellation scheduled.' : 'Your free trial has started.');
+      await refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not update your plan.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const soldOut = data && data.lifetimeSlotsClaimed >= data.lifetimeSlotsTotal;
+  return (
+    <>
+      <div className="bg-white border rounded-2xl p-5 sm:p-6">
+        {!businessId ? <p>Connect a business account to manage billing.</p>
+          : loading ? <div className="animate-pulse min-h-24" role="status">Loading your current plan…</div>
+          : !data ? (
+            <div role="alert" className="flex items-center flex-wrap justify-between gap-3">
+              <p>We couldn’t load your plan. You can still compare prices below.</p>
+              <button className="rd-cta" onClick={() => refresh()}>Try again</button>
+            </div>
+          ) : (
+            <CurrentPlan data={data} busy={busy} startTrial={() => update('trial/start')} cancel={() => setConfirmCancel(true)} />
+          )}
+        {error && <p role="alert" className="text-red-700 mt-3">{error}</p>}
+      </div>
+
+      <PlanPicker currentId={data?.usage.planId} requestedId={requestedId} soldOut={soldOut} busy={busy}>
+        {plan => {
+          if (loading && businessId) return <button disabled className="rd-cta">Checking your plan…</button>;
+          if (!data) return <p>Load your account details above to check out.</p>;
+          if (plan.id === data.usage.planId) return <div className="flex justify-center items-center gap-2 font-bold text-green-800"><CheckCircle2 size={18} />Current plan</div>;
+          if (plan.isLifetime && soldOut) return <p>All lifetime plans have been claimed.</p>;
+          if (data.role !== 'owner' && data.role !== 'manager') return <p>Ask an owner or manager to change plans.</p>;
+          if (plan.maxActiveCustomers < data.usage.activeCount) return <p>Your workspace has {formatINR(data.usage.activeCount)} active customers. Choose a higher limit or archive inactive customers first.</p>;
+          const current = getPlanById(data.usage.planId);
+          if (current) {
+            // Checkout creates a new purchase. It cannot modify an existing mandate.
+            return <div className="text-sm">
+              <p className="mb-3">{current.isLifetime
+                ? 'Contact support before replacing your lifetime access with a monthly plan.'
+                : 'Contact support to switch plans without starting a second subscription.'}</p>
+              <a className="rd-cta" href={`mailto:shahulhmd.connect@gmail.com?subject=RenewalDesk%20plan%20change%20to%20${encodeURIComponent(plan.name)}`}>Request plan change</a>
+            </div>;
+          }
+          if (!data.paymentsConfigured) return <p>Online payments are currently unavailable.</p>;
+          return <Checkout key={plan.id} plan={plan} busy={busy} setBusy={setBusy} onVerified={async () => {
+            toast.success(`Payment confirmed for ${plan.name}.`);
+            await refresh();
+          }} />;
+        }}
+      </PlanPicker>
+
+      <Modal isOpen={confirmCancel} onClose={() => setConfirmCancel(false)} title="Cancel monthly subscription?"
+        footer={<div className="flex flex-wrap justify-end gap-2">
+          <button className="rd-quiet" onClick={() => setConfirmCancel(false)}>Keep subscription</button>
+          <button className="rd-cta !bg-red-700" disabled={busy} onClick={() => update('cancel')}>Confirm cancellation</button>
+        </div>}>
+        Your workspace will keep its current capacity until the end of this billing period.
       </Modal>
+    </>
+  );
+}
+
+export default function BillingPage() {
+  const { user, business } = useAuth();
+  return (
+    <AppShell title="Billing" headerActions={<a className="rd-quiet rd-compare" href="#plans">Compare plans <ArrowDown size={16} /></a>}>
+      <Suspense fallback={<p role="status">Opening billing…</p>}>
+        <BillingWorkspace key={user?.id + ':' + business?.id} businessId={business?.id} />
+      </Suspense>
     </AppShell>
   );
 }

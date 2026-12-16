@@ -160,7 +160,7 @@ body:has(dialog[open]),body:has(.rd-form-shade){overflow:hidden}
 .rd-public :where(.font-extrabold,.font-black){font-weight:700}
 .rd-public footer{background:#151a24;color:#e0e4ec}
 .rd-public footer .text-slate-400{color:#c9d0dd}
-.rd-pricing main .grid>div{min-width:0}
+.rd-actions .rd-compare{color:var(--rd-blue)}
 .rd-auth{padding:clamp(18px,3vw,48px) 4%;display:flex;flex-direction:column;justify-content:center}
 .rd-account-grid,.rd-back{width:min(1060px,100%);margin-inline:auto}
 .rd-back{margin-bottom:16px}
@@ -237,6 +237,8 @@ body:has(dialog[open]),body:has(.rd-form-shade){overflow:hidden}
  .rd-heading h1{font-size:2.05rem}
  .rd-heading p{font-size:.96rem}
  .rd-actions{width:100%;gap:8px}
+ .rd-heading:has(.rd-compare){flex-direction:row;align-items:center;gap:6px}
+ .rd-heading .rd-actions:has(.rd-compare){width:auto}
  .rd-actions :is(button,a){font-size:.9rem}
  .rd-stats{gap:10px}
  .rd-stats button{padding:14px;border-radius:16px}

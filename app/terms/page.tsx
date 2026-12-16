@@ -322,7 +322,7 @@ export default function TermsOfServicePage() {
           <div className="flex flex-wrap items-center justify-center gap-6 font-medium">
             <Link href="/" className="hover:text-white transition-colors">Home</Link>
             <Link href="/demo" className="hover:text-white transition-colors">Live Demo</Link>
-            <Link href="/#pricing" className="hover:text-white transition-colors">Pricing</Link>
+            <Link href="/pricing" className="hover:text-white transition-colors">Pricing</Link>
             <Link href="/login" className="hover:text-white transition-colors">Log In</Link>
             <Link href="/signup" className="hover:text-white transition-colors">Sign Up</Link>
             <Link href="/privacy" className="hover:text-white transition-colors">Privacy Policy</Link>

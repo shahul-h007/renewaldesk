@@ -140,7 +140,7 @@ export function TrialBanner({
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <Link
-              href="/pricing"
+              href="/billing#plans"
               className="inline-flex items-center justify-center gap-2 rounded-lg bg-rose-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-rose-700 focus:outline-none focus:ring-2 focus:ring-rose-500 sm:text-sm"
             >
               <span>Choose a Paid Plan</span>
@@ -206,7 +206,7 @@ export function TrialBanner({
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <Link
-            href="/pricing"
+            href="/billing#plans"
             className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 sm:text-sm"
           >
             <span>Upgrade Plan</span>

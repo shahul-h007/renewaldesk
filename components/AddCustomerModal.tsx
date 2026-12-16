@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { useRenewalDesk } from '@/lib/store';
 import { calculateNextDueDate, formatIntervalDisplay } from '@/lib/due-date-engine';
 import { IntervalUnit } from '@/lib/types';
@@ -184,8 +185,8 @@ export function AddCustomerModal({ isOpen, onClose }: AddCustomerModalProps) {
               submitError.toLowerCase().includes('limit') ||
               submitError.toLowerCase().includes('trial')) && (
               <div className="pt-2">
-                <a
-                  href="/pricing"
+                <Link
+                  href={submitError.toLowerCase().includes('start') ? '/billing' : '/billing#plans'}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-[11px] shadow-xs"
                 >
                   <span>
@@ -194,7 +195,7 @@ export function AddCustomerModal({ isOpen, onClose }: AddCustomerModalProps) {
                       : 'Upgrade Plan'}
                   </span>
                   <ArrowRight className="w-3 h-3" />
-                </a>
+                </Link>
               </div>
             )}
           </div>

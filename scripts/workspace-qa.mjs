@@ -78,6 +78,8 @@ async function navigate(browser,width){
     membershipOffline=width===390;
     await p.goto('/dashboard');
     assert.equal(new URL(p.url()).pathname,'/login');
+    const anonymousUsage=await p.request.get(app+'/api/billing/usage?businessId='+business.id);
+    assert.equal(anonymousUsage.status(),401);
     assert.equal(new URL(p.url()).searchParams.get('redirectTo'),'/dashboard');
     assert.equal(await p.locator('.rd-workspace').count(),0);
     await p.locator('input[type=email]').fill(user.email);
@@ -174,7 +176,18 @@ async function navigate(browser,width){
       if(route==='templates'){
         await open(width<640?'New':'New Template','Create New Message Template');
       }
-      if(route==='billing')await button('Start 14-Day Free Trial').waitFor();
+      if(route==='billing'){
+        await button('Start 14-Day Free Trial').waitFor();
+        await p.getByRole('link',{name:'Compare plans'}).click();
+        await p.waitForURL(app+'/billing#plans');
+        const plans=p.locator('#plans');
+        assert.equal(await plans.getByRole('radio').count(),6);
+        await plans.getByRole('radio',{name:/Founding Lifetime/}).check();
+        await plans.getByRole('heading',{name:'Founding Lifetime'}).waitFor();
+        assert.match(await plans.locator('[aria-live]').innerText(),/₹599 one time/);
+        assert.equal(await p.locator('a[href="/pricing"]').count(),0);
+        assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+      }
       if(route==='import')await p.locator('input[type=file]').waitFor({state:'attached'});
     }
     for(const route of ['services','templates','import','billing'])await menu(route,true);

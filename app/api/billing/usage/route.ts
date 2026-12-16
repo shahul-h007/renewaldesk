@@ -31,51 +31,38 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
     }
 
-    
-
     // Verify membership
-    const { data: membership } = await supabase
+    const { data: membership, error: membershipError } = await supabase
       .from('business_members')
       .select('role')
       .eq('business_id', businessId)
       .eq('user_id', user.id)
       .maybeSingle();
 
+    if (membershipError) throw membershipError;
     if (!membership) {
       return NextResponse.json({ error: 'Unauthorized.' }, { status: 403 });
     }
 
-    // 1. Fetch current subscription
-    const { data: sub } = await supabase
-      .from('business_subscriptions')
-      .select('*')
-      .eq('business_id', businessId)
-      .maybeSingle();
+    // Only fan out after verifying membership. Never mistake a failed read for a free account.
+    const customerCount = () => supabase.from('customers')
+      .select('*', { count: 'exact', head: true }).eq('business_id', businessId);
+    const [subscription, activeRows, archivedRows, lifetime] = await Promise.all([
+      supabase.from('business_subscriptions').select('*').eq('business_id', businessId).maybeSingle(),
+      customerCount().is('archived_at', null),
+      customerCount().not('archived_at', 'is', null),
+      supabase.from('business_subscriptions').select('*', { count: 'exact', head: true })
+        .eq('is_lifetime', true).eq('status', 'active'),
+    ]);
+    const readError = subscription.error || activeRows.error || archivedRows.error || lifetime.error;
+    if (readError) throw readError;
+    const sub = subscription.data;
+    const lifetimeCount = lifetime.count;
 
-    // 2. Count active and archived customers
-    const { count: activeCount } = await supabase
-      .from('customers')
-      .select('*', { count: 'exact', head: true })
-      .eq('business_id', businessId)
-      .is('archived_at', null);
+    const active = activeRows.count ?? 0;
+    const archived = archivedRows.count ?? 0;
 
-    const { count: archivedCount } = await supabase
-      .from('customers')
-      .select('*', { count: 'exact', head: true })
-      .eq('business_id', businessId)
-      .not('archived_at', 'is', null);
-
-    // 3. Count total claimed lifetime slots across platform
-    const { count: lifetimeCount } = await supabase
-      .from('business_subscriptions')
-      .select('*', { count: 'exact', head: true })
-      .eq('is_lifetime', true)
-      .eq('status', 'active');
-
-    const active = activeCount ?? 0;
-    const archived = archivedCount ?? 0;
-
-    // 4. Resolve trial status using authoritative helper
+    // Resolve trial status using the same rules as the other billing routes.
     const trialInfo = getTrialInfo(sub);
 
     let planId = 'not_started';
@@ -153,6 +140,6 @@ export async function GET(request: Request) {
     });
   } catch (err: any) {
     console.error('Error fetching billing usage:', err);
-    return NextResponse.json({ error: err?.message || 'Failed to fetch usage data.' }, { status: 500 });
+    return NextResponse.json({ error: 'Failed to fetch usage data.' }, { status: 500 });
   }
 }

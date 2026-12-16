@@ -952,7 +952,7 @@ export default function ImportPage() {
                     </Button>
                     {(importError.toLowerCase().includes('capacity') ||
                       importError.toLowerCase().includes('limit')) && (
-                      <Link href="/pricing">
+                      <Link href="/billing#plans">
                         <Button variant="primary">Upgrade Capacity</Button>
                       </Link>
                     )}
@@ -1024,7 +1024,7 @@ export default function ImportPage() {
                       <p>{importWarning}</p>
                       {(importWarning.toLowerCase().includes('capacity') ||
                         importWarning.toLowerCase().includes('limit')) && (
-                        <Link href="/pricing">
+                        <Link href="/billing#plans">
                           <Button variant="primary" size="sm" className="w-full">
                             Upgrade Plan Capacity
                           </Button>
