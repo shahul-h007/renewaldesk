@@ -9,6 +9,20 @@ const workspace=['/dashboard','/customers','/results','/services','/templates','
 const browser=await chromium.launch({executablePath:process.env.RD_BROWSER});
 const failures=[];
 try{
+  // The full price list and the intended sign-in destination must arrive before hydration.
+  const firstPaint=await browser.newPage({baseURL,javaScriptEnabled:false,viewport:{width:390,height:844}});
+  for(const [query,period] of [['','monthly'],['?plan=business_v2_annual','annual'],['?plan=starter','monthly']]){
+    const response=await firstPaint.goto('/pricing'+query);
+    assert.ok(response?.ok());
+    const prices=await firstPaint.locator('#plans').innerText({timeout:5000});
+    for(const price of ['₹299','₹2,990','₹499'])assert.ok(prices.includes(price),'Missing price '+price);
+    const id='business_v2_'+period;
+    assert.equal(await firstPaint.locator('#plans input:checked').getAttribute('value'),id);
+    const href=await firstPaint.locator('#plans a[href^="/login"]').getAttribute('href');
+    assert.equal(new URL(href,baseURL).searchParams.get('redirectTo'),'/billing?plan='+id+'#plans');
+  }
+  await firstPaint.close();
+  console.log('Verified pricing and plan selection before JavaScript loads');
   for(const [width,height] of [[320,640],[360,800],[390,844],[768,1024],[1024,768],[1440,900]]){
     for(const signedIn of (storageState?[false,true]:[false])){
       const page=await browser.newPage({baseURL,viewport:{width,height},storageState:signedIn?storageState:undefined});
@@ -31,6 +45,15 @@ try{
           return issues;
         });
         if(errors.length) failures.push([width,route,...errors]);
+        if(route==='/pricing'){
+          const plans=page.locator('#plans');
+          for(const interval of ['annual','monthly']){
+            await plans.locator('input[value="business_v2_'+interval+'"]').check();
+            await plans.getByRole('heading',{name:'Business '+interval}).waitFor({timeout:5000});
+            const href=await plans.locator('a[href^="/login"]').getAttribute('href');
+            assert.equal(new URL(href,baseURL).searchParams.get('redirectTo'),'/billing?plan=business_v2_'+interval+'#plans');
+          }
+        }
       }
       console.log('Checked',width,height,signedIn?'workspace':'public pages');
       await page.close();
