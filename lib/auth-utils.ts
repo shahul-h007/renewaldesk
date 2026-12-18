@@ -17,7 +17,8 @@ export function getSafeInternalRedirect(target?: string | null, fallback = '/das
   if (
     trimmed.startsWith('/') &&
     !trimmed.startsWith('//') &&
-    !trimmed.startsWith('/\\') &&
+    !trimmed.includes('\\') &&
+    !/[\r\n\t]/.test(trimmed) &&
     !trimmed.includes('://')
   ) {
     return trimmed;

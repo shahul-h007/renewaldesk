@@ -71,7 +71,16 @@ export async function GET(request: Request) {
     let remainingCapacity = 0;
     let isTrial = true;
 
-    if (
+    if (sub?.is_supervisor_test) {
+      const { data: grant, error: grantError } = await supabase.rpc('rd_supervisor_status');
+      if (grantError) throw grantError;
+      if (!grant?.active || grant.businessId !== businessId) sub.status='expired';
+      planId = sub.plan_id;
+      planName = 'Business annual · Supervisor test';
+      maxCapacity = sub.max_active_customers;
+      remainingCapacity = sub.status === 'active' ? Math.max(0, maxCapacity-active) : 0;
+      isTrial = false;
+    } else if (
       sub &&
       sub.status === 'active' &&
       (sub.is_lifetime ||
@@ -134,10 +143,10 @@ export async function GET(request: Request) {
         cancelAtPeriodEnd: sub?.cancel_at_period_end || false,
       },
       lifetimeSlotsClaimed: lifetimeCount ?? 0,
-      lifetimeSlotsTotal: FOUNDING_LIFETIME_MAX_SLOTS,
-      role: membership.role,
-      paymentsConfigured: isConfigured,
-    });
+      lifetimeSlotsTotal: FOUNDING_LIFETIME_MAX_SLOTS,
+      role: membership.role,
+      paymentsConfigured: isConfigured && !sub?.is_supervisor_test,
+    }, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (err: any) {
     console.error('Error fetching billing usage:', err);
     return NextResponse.json({ error: 'Failed to fetch usage data.' }, { status: 500 });

@@ -59,6 +59,13 @@ export async function POST(request: Request) {
       );
     }
 
+    // Test workspaces never start payment sessions, even with a direct request.
+    const access = await supabase.from('business_subscriptions').select('is_supervisor_test')
+      .eq('business_id', businessId).maybeSingle();
+    if (access.error) return NextResponse.json({ error: 'Unable to verify billing access.' }, { status: 503 });
+    if (access.data?.is_supervisor_test)
+      return NextResponse.json({ error: 'Purchases are disabled for the test shop.' }, { status: 409 });
+
     // 2. Validate plan from trusted server configuration
     const plan = getPlanById(planId);
     if (!plan) {

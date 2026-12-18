@@ -138,7 +138,7 @@ export async function checkBusinessCustomerCapacity(
     planName = 'Trial Not Started';
   } else if (
     sub.status === 'active' &&
-    (sub.is_lifetime || sub.billing_type === 'monthly_subscription' || sub.billing_type === 'lifetime_purchase')
+    (sub.is_lifetime || sub.billing_type === 'annual_subscription' || sub.billing_type === 'monthly_subscription' || sub.billing_type === 'lifetime_purchase')
   ) {
     // Active paid or lifetime plan
     maxCapacity = sub.max_active_customers || 25;

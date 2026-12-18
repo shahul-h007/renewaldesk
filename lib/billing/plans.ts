@@ -163,6 +163,7 @@ export function getTrialInfo(sub: {
     sub &&
     sub.status === 'active' &&
     (sub.is_lifetime ||
+      sub.billing_type === 'annual_subscription' ||
       sub.billing_type === 'monthly_subscription' ||
       sub.billing_type === 'lifetime_purchase')
   ) {

@@ -32,7 +32,7 @@ export async function GET(request: Request) {
           return NextResponse.redirect(new URL('/login?error=workspace_lookup_failed', request.url));
         }
 
-        if (!membership) {
+        if (!membership && safeNext !== '/supervisor') {
           return NextResponse.redirect(new URL('/onboarding', request.url));
         }
       }

@@ -1,0 +1,32 @@
+import { PGlite } from '@electric-sql/pglite';
+import { uuid_ossp } from '@electric-sql/pglite/contrib/uuid_ossp';
+import { readdirSync, readFileSync } from 'node:fs';
+
+export async function tagDatabase(beforePilot = false) {
+  const db = new PGlite({ extensions: { uuid_ossp } });
+  await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;
+ create schema auth; create table auth.users (id uuid primary key,email text,raw_user_meta_data jsonb,
+ email_confirmed_at timestamptz, deleted_at timestamptz, banned_until timestamptz);
+ create table auth.identities(id uuid primary key default gen_random_uuid(),user_id uuid references auth.users(id),
+ provider text,identity_data jsonb);
+ create function auth.uid() returns uuid language sql stable as $$ select current_setting('app.actor',true)::uuid $$;
+ grant usage on schema auth to authenticated;
+ alter default privileges in schema public grant all on tables to service_role;`);
+  const dir = 'supabase/migrations/';
+  const files = readdirSync(dir)
+    .filter((f) => f.endsWith('.sql') && (!beforePilot || f < '20261218'))
+    .sort();
+  // Initial tables must precede the same-day membership policy fix.
+  for (const name of [
+    ...files.filter((f) => f.includes('initial_schema')),
+    ...files.filter((f) => !f.includes('initial_schema')),
+  ]) {
+    try {
+      await db.exec(readFileSync(dir + name, 'utf8'));
+    } catch (err) {
+      console.error(name);
+      throw err;
+    }
+  }
+  return db;
+}

@@ -23,7 +23,17 @@ export interface BusinessContext {
   role: 'owner' | 'manager' | 'staff';
 }
 
+interface SupervisorStatus {
+  businessId: string | null;
+  active: boolean;
+  started: boolean;
+  expires: string | null;
+}
+
 interface AuthContextType {
+  supervisor: SupervisorStatus | null;
+  supervisorLoading: boolean;
+  supervisorError: boolean;
   user: User | null;
   profile: UserProfile | null;
   business: BusinessContext | null;
@@ -51,6 +61,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const lastResolvedUserIdRef = useRef<string | null>(null);
 
   const configured = isSupabaseConfigured();
+  const [grant, setGrant] = useState<{ user: string; status: SupervisorStatus | null; error: boolean }>();
+  const userId = user?.id;
+  const supervisor = grant?.user === userId ? grant?.status ?? null : null;
+  useEffect(() => {
+    if (!configured || !userId) {
+      setGrant(undefined);
+      return;
+    }
+    let disposed = false;
+    const check = async () => {
+      try {
+        const { data, error } = await createClient().rpc('rd_supervisor_status').abortSignal(AbortSignal.timeout(10000));
+        if (!disposed) setGrant({ user: userId, status: error ? null : data, error: Boolean(error) });
+      } catch {
+        if (!disposed) setGrant({ user: userId, status: null, error: true });
+      }
+    };
+    void check();
+    return () => { disposed = true; };
+  }, [configured, userId]);
 
   const fetchUserAndBusiness = useCallback(async (currentUser: User | null) => {
     if (!configured || !currentUser) {
@@ -269,6 +299,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       value={{
         user,
         profile,
+        supervisor,
+        supervisorLoading: Boolean(userId && grant?.user !== userId),
+        supervisorError: Boolean(grant?.user === userId && grant?.error),
         business,
         businesses,
         isLoading,

@@ -1,8 +1,9 @@
 'use client';
 
 import { Suspense, useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { ArrowDown, CheckCircle2, Users } from 'lucide-react';
+import { ArrowDown, CheckCircle2, ScanLine, ShieldCheck, Users } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
 import { PlanPicker } from '@/components/PlanPicker';
 import { Modal } from '@/components/ui/Modal';
@@ -17,7 +18,7 @@ interface BillingData {
   role: 'owner' | 'manager' | 'staff';
   trial: TrialInfo;
   usage: CustomerCapacityUsage & { currentPeriodEnd: string | null; cancelAtPeriodEnd: boolean };
-  subscription: { lifetime_slot_number?: number } | null;
+  subscription: { is_supervisor_test?: boolean; lifetime_slot_number?: number } | null;
   paymentsConfigured: boolean;
   lifetimeSlotsTotal: number;
   lifetimeSlotsClaimed: number;
@@ -155,6 +156,42 @@ function BillingWorkspace({ businessId }: { businessId?: string }) {
   }
 
   const soldOut = data && data.lifetimeSlotsClaimed >= data.lifetimeSlotsTotal;
+  if (data?.subscription?.is_supervisor_test) {
+    const { usage } = data;
+    const active = usage.status === 'active';
+    return (
+      <section id="plans" className="max-w-2xl bg-white border rounded-3xl overflow-hidden">
+        <div className="p-5 sm:p-7 bg-blue-50 border-b border-blue-100">
+          <div className="flex gap-2 items-center text-sm font-semibold text-blue-800">
+            <ShieldCheck aria-hidden size={18} /> Supervisor · Test workspace
+          </div>
+          <h2 className="mt-4 font-bold text-2xl tracking-tight">Business annual</h2>
+          <p className="mt-2 text-sm font-medium text-slate-700">₹0 · No charges or automatic renewal</p>
+        </div>
+        <div className="p-5 sm:p-7">
+          <dl className="space-y-5">
+            <div className="flex gap-3 items-start">
+              <Users size={21} aria-hidden className="text-blue-700 shrink-0" />
+              <div><dt className="text-sm text-slate-600">Active customers</dt>
+                <dd className="font-bold text-lg">{formatINR(usage.activeCount)} / 1,000</dd></div>
+            </div>
+            <div className="flex gap-3 items-start">
+              <ScanLine size={21} aria-hidden className="text-blue-700 shrink-0" />
+              <div><dt className="text-sm text-slate-600">SmartTag pack</dt>
+                <dd className="font-bold text-lg">50 digital test stickers</dd></div>
+            </div>
+          </dl>
+          <p className="border-t mt-5 pt-4 text-sm text-slate-600">{active && usage.currentPeriodEnd
+            ? 'Access ends '+dateLabel(usage.currentPeriodEnd) : 'Test access has ended.'}</p>
+          <div className="flex flex-wrap items-center gap-4 mt-5">
+            {active && <Link href="/smarttags" className="rd-cta">Manage SmartTags</Link>}
+            <Link href="/supervisor" className="text-blue-700 font-semibold text-sm py-3">Switch workspace</Link>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <>
       <div className="bg-white border rounded-2xl p-5 sm:p-6">
@@ -209,9 +246,9 @@ function BillingWorkspace({ businessId }: { businessId?: string }) {
 }
 
 export default function BillingPage() {
-  const { user, business } = useAuth();
+  const { user, business, supervisor } = useAuth();
   return (
-    <AppShell title="Billing" headerActions={<a className="rd-quiet rd-compare" href="#plans">Compare plans <ArrowDown size={16} /></a>}>
+    <AppShell title="Billing" headerActions={supervisor?.businessId && supervisor.businessId === business?.id ? undefined : supervisor ? <Link href="/supervisor" className="rd-quiet">Supervisor</Link> : <a className="rd-quiet rd-compare" href="#plans">Compare plans <ArrowDown size={16} /></a>}>
       <Suspense fallback={<p role="status">Opening billing…</p>}>
         <BillingWorkspace key={user?.id + ':' + business?.id} businessId={business?.id} />
       </Suspense>

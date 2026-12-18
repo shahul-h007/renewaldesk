@@ -20,7 +20,7 @@ interface AppShellProps {
 
 export function AppShell({ title, subtitle, headerActions, children }: AppShellProps) {
   const { dbError, reloadFromDb } = useRenewalDesk();
-  const { user, business, isConfigured, isLoading: isAuthLoading, authError, refreshBusinessContext } = useAuth();
+  const { user, business, supervisor, isConfigured, isLoading: isAuthLoading, authError, refreshBusinessContext } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
 
@@ -56,6 +56,13 @@ export function AppShell({ title, subtitle, headerActions, children }: AppShellP
       {/* Main Viewport Container */}
       <div className="rd-stage">
         <TopHeader title={title} subtitle={subtitle} headerActions={headerActions} />
+
+        {pathname !== '/billing' && supervisor?.businessId && supervisor.businessId === business?.id && (
+          <div className="mx-4 sm:mx-8 my-3 rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-sm text-blue-950 flex flex-wrap items-center justify-between gap-2">
+            <strong>{supervisor.active ? 'Annual test workspace · No charges' : 'Test access ended'}</strong>
+            <Link href="/supervisor" className="font-semibold underline underline-offset-2 py-2">Switch workspace</Link>
+          </div>
+        )}
 
         {dbError && (
           <div role="alert" className="mx-4 sm:mx-8 mt-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900">

@@ -26,11 +26,12 @@ import {
 } from 'lucide-react';
 
 interface AddCustomerModalProps {
+  suggested?: {name:string;phone:string;appliance:string};
   isOpen: boolean;
   onClose: () => void;
 }
 
-export function AddCustomerModal({ isOpen, onClose }: AddCustomerModalProps) {
+export function AddCustomerModal({ isOpen, onClose, suggested }: AddCustomerModalProps) {
   const { addCustomer, business, catalog, customers } = useRenewalDesk();
 
   const categoryMeta = getCategoryMetadata(business?.industry);
@@ -43,9 +44,9 @@ export function AddCustomerModal({ isOpen, onClose }: AddCustomerModalProps) {
   };
 
   // Section 1: Basics
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [lastServiceDate, setLastServiceDate] = useState(sixMonthsAgo());
+  const [name, setName] = useState(suggested?.name||'');
+  const [phone, setPhone] = useState(suggested?.phone||'');
+  const [lastServiceDate, setLastServiceDate] = useState(suggested ? '' : sixMonthsAgo());
 
   const normalizedPhone = normalizePhoneNumber(phone);
   const existingCustomerMatch = normalizedPhone.length >= 10
@@ -59,18 +60,18 @@ export function AddCustomerModal({ isOpen, onClose }: AddCustomerModalProps) {
   const [intervalValue, setIntervalValue] = useState(defaultItem?.intervalValue ?? categoryMeta.services[0]?.intervalValue ?? 6);
   const [intervalUnit, setIntervalUnit] = useState<IntervalUnit>(defaultItem?.intervalUnit ?? categoryMeta.services[0]?.intervalUnit ?? 'MONTHS');
   const [nextDueDate, setNextDueDate] = useState(() =>
-    calculateNextDueDate(sixMonthsAgo(), defaultItem?.intervalValue ?? categoryMeta.services[0]?.intervalValue ?? 6, defaultItem?.intervalUnit ?? categoryMeta.services[0]?.intervalUnit ?? 'MONTHS')
+    calculateNextDueDate(lastServiceDate, defaultItem?.intervalValue ?? categoryMeta.services[0]?.intervalValue ?? 6, defaultItem?.intervalUnit ?? categoryMeta.services[0]?.intervalUnit ?? 'MONTHS')
   );
   const [serviceAmount, setServiceAmount] = useState(defaultItem?.typicalPrice ?? categoryMeta.services[0]?.typicalPrice ?? 1200);
 
   // Section 2: More Details (Expandable)
-  const [showMoreDetails, setShowMoreDetails] = useState(false);
+  const [showMoreDetails, setShowMoreDetails] = useState(Boolean(suggested));
   const [address, setAddress] = useState('');
   const [locality, setLocality] = useState('');
   const [city, setCity] = useState(business?.city || '');
   const [pincode, setPincode] = useState('');
   const [landmark, setLandmark] = useState('');
-  const [assetName, setAssetName] = useState('');
+  const [assetName, setAssetName] = useState(suggested?.appliance||'');
   const [capacity, setCapacity] = useState('');
   const [location, setLocation] = useState('');
 
@@ -282,7 +283,7 @@ export function AddCustomerModal({ isOpen, onClose }: AddCustomerModalProps) {
                 onChange={(e) => {
                   handleLastDateChange(e.target.value);
                 }}
-                helperText="Date appliance was last serviced."
+                helperText={suggested ? 'Confirm the date with the customer or leave blank if unknown.' : 'Date appliance was last serviced.'}
               />
             </div>
 

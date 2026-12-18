@@ -23,6 +23,13 @@ const tables={
   business_subscriptions:[],payment_transactions:[]
 };
 let membershipOffline=false;
+// A second workspace becomes available only after the fixture authorizes this session.
+let supervisor=null;
+const supervisedShop={...business,id:'supervisor-shop',name:'SmartTag test shop'};
+const testLabels=Object.fromEntries(Array.from({length:50},(_,i)=>[
+  'RD-ABCD'+String(i+1).padStart(4,'0'),String(i+1).padStart(32,'0')]));
+const testLabel=testLabels['RD-ABCD0001'];
+let activations=0;
 const writes=[];
 const server=createServer((req,res)=>{
   res.setHeader('access-control-allow-origin',app);
@@ -35,10 +42,45 @@ const server=createServer((req,res)=>{
   if(pathname==='/auth/v1/token'&&req.method==='POST')return send({access_token:token,refresh_token:'test-session',expires_in:3600,token_type:'bearer',user});
   if(req.headers.authorization!=='Bearer '+token)return send({message:'Sign in required'},401);
   if(pathname==='/auth/v1/user')return send(user);
+  if(pathname==='/rest/v1/rpc/rd_supervisor_status' && req.method==='POST')return send(supervisor);
+  if(pathname==='/rest/v1/rpc/rd_start_supervisor_test' && req.method==='POST' && supervisor){
+    let text='';
+    req.on('data',chunk=>text+=chunk);
+    req.on('end',()=>{
+      if(Object.keys(JSON.parse(text||'{}')).length) {writes.push(pathname);return send({},400)}
+      activations++;
+      supervisor={businessId:supervisedShop.id,active:true,started:true,expires:'2027-12-18T00:00:00Z'};
+      return send(supervisor);
+    });
+    return;
+  }
+  if(pathname==='/rest/v1/rpc/rd_tag_desk' && req.method==='POST'){
+    let body='';
+    req.on('data',chunk=>body+=chunk);
+    req.on('end',()=>{
+      const input=JSON.parse(body);
+      if(supervisor?.active && input.b===supervisedShop.id && input.op==='list'){
+        return send({invites:[],paid:true,manager:true,welcome:false,contact:{label:'Test shop',phone:'9000000000'},
+          testLabels,pack:null,tags:Object.keys(testLabels).map(code=>({state:'unused',code,asset:null})),requests:[]});
+      }
+      if(input.op!=='list'||input.b!==business.id){writes.push(pathname);return send({},405)}
+      return send({invites:[],paid:true,manager:true,welcome:false,contact:{label:'Fixture Workshop',phone:'9000000000'},pack:null,
+        tags:[{state:'unused',code:'RD-1234ABCD',asset:null}],requests:[]});
+    });
+    return;
+  }
   if(!['GET','HEAD'].includes(req.method)){writes.push(pathname);return send({},405)}
   const table=pathname.split('/').pop();
   if(table==='business_members' && membershipOffline)return send({message:'Test membership unavailable'},403);
   let rows=tables[table];
+  if(supervisor?.active){
+    const inTest=searchParams.get('business_id')==='eq.'+supervisedShop.id;
+    if(table==='business_members')rows=[member,{...member,business_id:supervisedShop.id,business:supervisedShop}].filter(r=>!searchParams.has('business_id')||'eq.'+r.business_id===searchParams.get('business_id'));
+    if(inTest && table==='business_subscriptions')rows=[{business_id:supervisedShop.id,plan_id:'business_v2_annual',
+      is_supervisor_test:true,status:'active',billing_type:'annual_subscription',max_active_customers:1000,
+      cancel_at_period_end:true,current_period_end:supervisor.expires,trial_status:'converted'}];
+    if(inTest && table==='customers')rows=[{...rows[0],name:'Pilot Customer'}];
+  }
   if(!rows)return send({},404);
   if(table==='customers'&&searchParams.get('archived_at')==='not.is.null')rows=[];
   res.setHeader('content-range','*/'+rows.length);
@@ -76,6 +118,12 @@ async function navigate(browser,width){
   };
   try{
     membershipOffline=width===390;
+    await p.goto('/supervisor',{waitUntil:'domcontentloaded'});
+    assert.equal(new URL(p.url()).pathname,'/login');
+    assert.equal(new URL(p.url()).searchParams.get('redirectTo'),'/supervisor');
+    await p.goto('/smarttags?asset=asset-test',{waitUntil:'domcontentloaded'});
+    assert.equal(new URL(p.url()).pathname,'/login');
+    assert.equal(new URL(p.url()).searchParams.get('redirectTo'),'/smarttags?asset=asset-test');
     await p.goto('/dashboard');
     assert.equal(new URL(p.url()).pathname,'/login');
     const anonymousUsage=await p.request.get(app+'/api/billing/usage?businessId='+business.id);
@@ -191,6 +239,10 @@ async function navigate(browser,width){
       if(route==='import')await p.locator('input[type=file]').waitFor({state:'attached'});
     }
     for(const route of ['services','templates','import','billing'])await menu(route,true);
+    assert.equal(await p.locator('a[href="/smarttags"]').count(),0);
+    await p.goto('/smarttags');
+    await p.getByText('This workspace does not have access to the private SmartTag pilot.').waitFor();
+    assert.equal(await p.getByText('Tag inventory').count(),0);
     await menu('dashboard');
     await p.getByRole('button',{name:'Start tutorial',exact:true}).first().click();
     await dlg.getByRole('link',{name:/Open Customers/}).click();
@@ -206,6 +258,30 @@ async function navigate(browser,width){
     await p.goto('/');
     await p.getByRole('link',{name:'Open dashboard',exact:true}).click();
     await p.waitForURL(app+'/dashboard');
+    await p.goto('/demo/smarttags');
+    await button('Upstairs purifier').click();
+    await button('Attach sample sticker').click();
+    await p.getByRole('heading',{name:'Upstairs purifier'}).waitFor();
+    await button('Scan sample sticker').click();
+    await button('WhatsApp the shop').click();
+    await p.getByText(/WhatsApp preview/).waitFor();
+    await button('View service dates').click();
+    await p.getByLabel('One-time code').fill('DEMO');
+    await button('Check code').click();
+    await p.getByText(/Next check · 3 Jul/).waitFor();
+    await button('Close private view').click();
+    await button('Request service').click();
+    await p.getByRole('combobox',{name:'What do you need?'}).selectOption('Water leak');
+    await p.getByRole('checkbox').check();
+    await button('Send sample request').click();
+    await p.getByText('Asha · Upstairs purifier',{exact:true}).waitFor();
+    await button('Confirm sample booking').click();
+    await button('Finish visit').click();
+    await p.getByText('WhatsApp draft · Unsent').waitFor();
+    await button('Start over').click();
+    await button('Attach sample sticker').waitFor();
+    assert.deepEqual(writes,[]);
+    console.log('Passed SmartTag assignment review and isolated service demo',width);
     await p.goto('/demo');
     await p.getByRole('button',{name:'WhatsApp',exact:true}).first().click();
     await button('Simulate sending').waitFor();
@@ -218,6 +294,59 @@ async function navigate(browser,width){
     await button('Test Customer').waitFor();
     await menu('results');
     console.log('Passed workspace navigation and actions',width);
+    if([320,390,1440].includes(width)){
+      assert.equal(await p.locator('a[href="/supervisor"]').count(),0);
+      await p.goto('/supervisor',{waitUntil:'domcontentloaded'});
+      await p.getByRole('heading',{name:'Supervisor access required'}).waitFor();
+      assert.equal(await button('Create test workspace').count(),0);
+      supervisor={businessId:null,started:false,active:false,expires:null};
+      activations=0;
+      await p.goto('/dashboard');
+      await button('Test Customer').waitFor();
+      await menu('supervisor',true);
+      await button('Create test workspace').waitFor();
+      if(process.env.RD_QA_CAPTURE && width===390)await p.screenshot({path:process.env.RD_QA_CAPTURE+'/supervisor.png',fullPage:true});
+      await button('Create test workspace').click();
+      await p.waitForURL(app+'/smarttags');
+      await button('Show QR for RD-ABCD0001').waitFor();
+      await p.getByRole('combobox',{name:'Appliance',exact:true}).selectOption('asset-test');
+      await p.getByLabel('Unused sticker code or QR link').fill('bad-code');
+      assert.ok(await button('Review assignment').isDisabled());
+      assert.equal(activations,1);
+      await p.getByLabel('Choose a test sticker').selectOption('RD-ABCD0001');
+      assert.equal(await p.getByLabel('Unused sticker code or QR link').inputValue(),'RD-ABCD0001');
+      await button('Review assignment').click();
+      await button('Confirm assignment').waitFor();
+      await button('Cancel').click();
+      await button('Show QR for RD-ABCD0001').click();
+      assert.equal(await dlg.locator('svg[height="232"]').count(),1);
+      assert.equal(await dlg.getByRole('link',{name:'Check inactive page'}).getAttribute('href'),app+'/t/'+testLabel);
+      assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+      await dlg.getByRole('link',{name:'Check inactive page'}).click({trial:true});
+      await dlg.evaluate(el=>Promise.all(el.getAnimations({subtree:true}).map(a=>a.finished)).then(()=>true));
+      const qrBox=await dlg.locator('svg[height="232"]').boundingBox();
+      assert.ok(qrBox && qrBox.y>=0 && qrBox.y+qrBox.height<=850,'Test QR must be fully visible');
+      if(process.env.RD_QA_CAPTURE && width===390)await p.screenshot({path:process.env.RD_QA_CAPTURE+'/sticker.png'});
+      await close();
+      await button('Shop & packs').click();
+      await p.getByText('50 digital test stickers included').waitFor();
+      await button('Requests').click();
+      await p.getByText('Open requests',{exact:true}).waitFor();
+      assert.equal(await button('Request 50 stickers').count(),0);
+      await menu('billing',true);
+      await p.getByText('₹0 · No charges or automatic renewal').waitFor();
+      assert.equal(await p.getByRole('radio').count(),0);
+      assert.equal(await button('Cancel subscription').count(),0);
+      if(process.env.RD_QA_CAPTURE && width===390)await p.screenshot({path:process.env.RD_QA_CAPTURE+'/annual.png'});
+      await p.getByRole('link',{name:'Switch workspace'}).first().click();
+      await button('Open test workspace').waitFor();
+      await button('Fixture Workshop').click();
+      await p.waitForURL(app+'/dashboard');
+      await button('Test Customer').waitFor();
+      assert.equal(await p.getByText('Annual test workspace · No charges').count(),0);
+      supervisor=null;
+      console.log('Passed supervisor activation, private QR, disabled payments and shop switch',width);
+    }
     assert.deepEqual(errors,[]);
   }catch(e){console.log(p.url(),(await p.locator('body').innerText()).slice(0,350));throw e}
   finally{await p.close()}
