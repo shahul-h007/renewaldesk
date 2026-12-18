@@ -52,3 +52,6 @@ brag-output/
 .vercel
 
 qa-screenshots/
+
+# Public Supabase database CA, fingerprint pinned by the one-time installer
+!/scripts/supabase-prod-ca-2021.crt

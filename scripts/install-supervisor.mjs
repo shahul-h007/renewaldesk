@@ -3,7 +3,19 @@
 import postgres from 'postgres';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { createHash } from 'node:crypto';
+import { createHash, X509Certificate } from 'node:crypto';
+import { rootCertificates } from 'node:tls';
+
+// Supabase public database CA from https://supabase-downloads.s3-ap-southeast-1.amazonaws.com/prod/ssl/prod-ca-2021.crt
+// Add this issuer only for verified database endpoints on this connection.
+const root = readFileSync(new URL('./supabase-prod-ca-2021.crt', import.meta.url), 'utf8');
+const ca = new X509Certificate(root);
+if (
+  !ca.ca ||
+  ca.fingerprint256.replaceAll(':', '') !==
+    '807025AD50D4ED219D2C9C7D299C004F824EB00CF7F65AFEF607D07B72E6CAFA'
+)
+  throw new Error('Unexpected database CA');
 
 const migrations = [
   '20261218090100_business_billing.sql',
@@ -137,7 +149,11 @@ async function main() {
     for (const uri of urls) {
       const client = postgres(uri, {
         max: 1,
-        ssl: 'verify-full',
+        ssl: {
+          ca: [...rootCertificates, root],
+          servername: new URL(uri).hostname,
+          rejectUnauthorized: true,
+        },
         prepare: false,
         connect_timeout: 8,
         onnotice: () => {},
@@ -149,6 +165,10 @@ async function main() {
         break;
       } catch (e) {
         await client.end({ timeout: 1 });
+        const endpoint = new URL(uri).hostname.endsWith('.pooler.supabase.com') ? 'pooler' : 'direct';
+        const reason =
+          typeof e?.code === 'string' && /^[A-Z0-9_]{4,48}$/.test(e.code) ? e.code : 'unavailable';
+        console.error('Database connection rejected (' + endpoint + ', ' + reason + ').');
         if (e?.code === '28P01') throw e;
       }
     }
