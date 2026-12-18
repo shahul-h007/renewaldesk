@@ -105,3 +105,11 @@ export function verifyWebhookSignature(rawBody: string, receivedSignature: strin
     return false;
   }
 }
+
+// Require both catalog entries, the privileged DB client and signed events for sales.
+export function businessCheckoutEnabled(){
+  const cfg = getRazorpayCredentials();
+  return Boolean(process.env.RD_BUSINESS_CHECKOUT==='enabled' && cfg.isConfigured && cfg.webhookSecret &&
+    process.env.SUPABASE_SERVICE_ROLE_KEY && process.env.RAZORPAY_BUSINESS_V2_MONTHLY_ID &&
+    process.env.RAZORPAY_BUSINESS_V2_ANNUAL_ID);
+}

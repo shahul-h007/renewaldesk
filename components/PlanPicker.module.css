@@ -110,3 +110,8 @@
   .limit, .rate span { font-size: .8rem; }
   .rate { font-size: 1.08rem; }
 }
+.pack {margin-top:24px;padding:24px;background:#e9f5ef;color:#103f34;border-radius:18px}
+.pack h3 {margin:8px 0 4px;font-size:1.35rem;font-weight:700;letter-spacing:-.035em}
+.pack p {font-size:.95rem;color:#385c54;max-width:48ch}
+.pack b,.pack a {display:inline-block;margin:16px 0 4px;font-size:.97rem;font-weight:700}
+.pack a {color:#125947;text-decoration:underline;text-underline-offset:4px}

@@ -36,20 +36,22 @@ function CurrentPlan({ data, busy, startTrial, cancel }: {
   const { trial, usage, role, subscription } = data;
   const plan = getPlanById(usage.planId);
   const isOwner = role === 'owner';
-  const monthly = plan?.interval === 'monthly';
+  const paused = plan && usage.status !== 'active';
+  const recurring = plan && !plan.isLifetime && !paused;
   const slot = subscription?.lifetime_slot_number;
   const percentage = Math.min(100, Math.round(usage.activeCount / Math.max(1, usage.maxCapacity) * 100));
-  const status = plan ? (usage.cancelAtPeriodEnd ? 'Ending' : 'Active') : trial.countdownLabel;
+  const status = paused ? 'Inactive' : plan ? (usage.cancelAtPeriodEnd ? 'Ending' : 'Active') : trial.countdownLabel;
 
   function description() {
+    if (paused) return 'New work is paused. Contact support to review your subscription before paying again.';
     if (plan?.isLifetime) return `₹${formatINR(plan.priceINR)} once · No recurring fees${slot ? ' · Seat #' + slot : ''}`;
     if (plan) {
       const end = usage.currentPeriodEnd && dateLabel(usage.currentPeriodEnd);
       const renewal = usage.cancelAtPeriodEnd ? `Access ends ${end || 'after this billing cycle'}`
-        : end ? `Renews on ${end}` : 'Renews monthly';
-      return `₹${formatINR(plan.priceINR)}/month · ${renewal}`;
+        : end ? `Renews on ${end}` : plan.interval === 'yearly' ? 'Renews annually' : 'Renews monthly';
+      return `₹${formatINR(plan.priceINR)}/${plan.interval === 'yearly' ? 'year' : 'month'} · ${renewal}`;
     }
-    if (trial.isNotStarted) return `Try all features with ${FREE_TRIAL_MAX_CUSTOMERS} active customers. No card required.`;
+    if (trial.isNotStarted) return `Try RenewalDesk with ${FREE_TRIAL_MAX_CUSTOMERS} active customers. No card required.`;
     if (trial.isExpired) return 'Your records are safe. Choose a plan to add or import customers again.';
     return `Ends ${trial.expiresAt ? dateLabel(trial.expiresAt) : 'soon'} · No automatic charge`;
   }
@@ -60,19 +62,19 @@ function CurrentPlan({ data, busy, startTrial, cancel }: {
         <div className="text-xs font-bold text-slate-600">Current plan</div>
         <div className="flex flex-wrap items-center gap-2.5 my-1.5">
           <h2 className="font-bold text-2xl">{plan?.name || `${FREE_TRIAL_DURATION_DAYS}-day free trial`}</h2>
-          <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${trial.isExpired || usage.cancelAtPeriodEnd
+          <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${paused || trial.isExpired || usage.cancelAtPeriodEnd
             ? 'bg-orange-50 text-orange-800' : trial.isNotStarted ? 'bg-slate-100 text-slate-600' : 'bg-emerald-50 text-emerald-800'}`}>
             {status}
           </span>
         </div>
         <p className="text-sm text-slate-600">{description()}</p>
-        {monthly && isOwner && !usage.cancelAtPeriodEnd && (
+        {recurring && isOwner && !usage.cancelAtPeriodEnd && (
           <button className="text-sm text-red-700 underline underline-offset-4 min-h-11" disabled={busy} onClick={cancel}>
             Cancel subscription
           </button>
         )}
       </div>
-      {trial.isNotStarted ? (
+      {!plan && trial.isNotStarted ? (
         <div className="lg:text-right">
           {isOwner ? (
             <button className="rd-cta" disabled={busy} onClick={startTrial}>
@@ -92,7 +94,7 @@ function CurrentPlan({ data, busy, startTrial, cancel }: {
               style={{ width: percentage + '%' }} />
           </div>
           <p className="text-sm text-slate-600">
-            {trial.isExpired ? 'New customers paused' : usage.isAtCapacity ? 'Limit reached. Archive customers or upgrade.'
+            {paused || trial.isExpired ? 'New customers paused' : usage.isAtCapacity ? 'Limit reached. Archive customers or upgrade.'
               : `${formatINR(usage.remainingCapacity)} spots left`} · {formatINR(usage.archivedCount)} archived
           </p>
         </div>
@@ -154,7 +156,6 @@ function BillingWorkspace({ businessId }: { businessId?: string }) {
     }
   }
 
-  const soldOut = data && data.lifetimeSlotsClaimed >= data.lifetimeSlotsTotal;
   return (
     <>
       <div className="bg-white border rounded-2xl p-5 sm:p-6">
@@ -171,25 +172,24 @@ function BillingWorkspace({ businessId }: { businessId?: string }) {
         {error && <p role="alert" className="text-red-700 mt-3">{error}</p>}
       </div>
 
-      <PlanPicker currentId={data?.usage.planId} requestedId={requestedId} soldOut={soldOut} busy={busy}>
+      <PlanPicker currentId={data?.usage.planId} requestedId={requestedId} busy={busy}>
         {plan => {
           if (loading && businessId) return <button disabled className="rd-cta">Checking your plan…</button>;
           if (!data) return <p>Load your account details above to check out.</p>;
-          if (plan.id === data.usage.planId) return <div className="flex justify-center items-center gap-2 font-bold text-green-800"><CheckCircle2 size={18} />Current plan</div>;
-          if (plan.isLifetime && soldOut) return <p>All lifetime plans have been claimed.</p>;
+          if (plan.id === data.usage.planId && data.usage.status==='active') return <div className="flex justify-center items-center gap-2 font-bold text-green-800"><CheckCircle2 size={18} />Current plan</div>;
           if (data.role !== 'owner' && data.role !== 'manager') return <p>Ask an owner or manager to change plans.</p>;
-          if (plan.maxActiveCustomers < data.usage.activeCount) return <p>Your workspace has {formatINR(data.usage.activeCount)} active customers. Choose a higher limit or archive inactive customers first.</p>;
+          if (plan.maxActiveCustomers < data.usage.activeCount) return <p>Your workspace has {formatINR(data.usage.activeCount)} active customers. Contact support before switching.</p>;
           const current = getPlanById(data.usage.planId);
           if (current) {
             // Checkout creates a new purchase. It cannot modify an existing mandate.
             return <div className="text-sm">
               <p className="mb-3">{current.isLifetime
-                ? 'Contact support before replacing your lifetime access with a monthly plan.'
+                ? 'Contact support before replacing your lifetime access with a recurring plan.'
                 : 'Contact support to switch plans without starting a second subscription.'}</p>
               <a className="rd-cta" href={`mailto:shahulhmd.connect@gmail.com?subject=RenewalDesk%20plan%20change%20to%20${encodeURIComponent(plan.name)}`}>Request plan change</a>
             </div>;
           }
-          if (!data.paymentsConfigured) return <p>Online payments are currently unavailable.</p>;
+          if (!data.paymentsConfigured) return <p>Online payments are paused. You can still use your trial or contact support.</p>;
           return <Checkout key={plan.id} plan={plan} busy={busy} setBusy={setBusy} onVerified={async () => {
             toast.success(`Payment confirmed for ${plan.name}.`);
             await refresh();
@@ -197,7 +197,7 @@ function BillingWorkspace({ businessId }: { businessId?: string }) {
         }}
       </PlanPicker>
 
-      <Modal isOpen={confirmCancel} onClose={() => setConfirmCancel(false)} title="Cancel monthly subscription?"
+      <Modal isOpen={confirmCancel} onClose={() => setConfirmCancel(false)} title="Cancel subscription?"
         footer={<div className="flex flex-wrap justify-end gap-2">
           <button className="rd-quiet" onClick={() => setConfirmCancel(false)}>Keep subscription</button>
           <button className="rd-cta !bg-red-700" disabled={busy} onClick={() => update('cancel')}>Confirm cancellation</button>
@@ -211,7 +211,7 @@ function BillingWorkspace({ businessId }: { businessId?: string }) {
 export default function BillingPage() {
   const { user, business } = useAuth();
   return (
-    <AppShell title="Billing" headerActions={<a className="rd-quiet rd-compare" href="#plans">Compare plans <ArrowDown size={16} /></a>}>
+    <AppShell title="Billing" headerActions={<a className="rd-quiet rd-compare" href="#plans">Billing options <ArrowDown size={16} /></a>}>
       <Suspense fallback={<p role="status">Opening billing…</p>}>
         <BillingWorkspace key={user?.id + ':' + business?.id} businessId={business?.id} />
       </Suspense>

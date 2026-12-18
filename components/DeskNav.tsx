@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, Users, BarChart2, Settings, Wrench, MessagesSquare, CreditCard, Upload, LogOut, LogIn } from 'lucide-react';
+import { LayoutDashboard, Users, BarChart2, Settings, Wrench, MessagesSquare, CreditCard, Upload, ScanLine, LogOut, LogIn } from 'lucide-react';
 import { useRenewalDesk } from '@/lib/store';
 import { useAuth } from '@/lib/auth-context';
 
@@ -10,6 +10,7 @@ export const primary = [
   ['Results','/results',BarChart2], ['Settings','/settings',Settings],
 ] as const;
 export const tools = [
+  ['SmartTags','/smarttags',ScanLine],
   ['Services','/services',Wrench], ['Templates','/templates',MessagesSquare],
   ['Import CSV','/import',Upload], ['Billing','/billing',CreditCard],
 ] as const;

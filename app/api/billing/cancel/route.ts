@@ -61,30 +61,17 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Founding Lifetime plans do not have recurring billing and cannot be cancelled.' }, { status: 400 });
     }
 
-    // Cancel in Razorpay
+    if(sub.cancel_at_period_end)return NextResponse.json({success:true});
+    const adminClient=getServiceRoleSupabaseClient();
     try {
-      const razorpay = getRazorpayInstance();
-      // cancel_at_cycle_end = 1
-      await (razorpay.subscriptions as any).cancel(sub.razorpay_subscription_id, true);
-    } catch (razorpayErr: any) {
-      console.warn('Razorpay subscription cancellation notice:', razorpayErr?.message);
-    }
-
-    // Update in database via service role client (bypasses RLS write restriction)
-    let adminClient: any = supabase;
-    try {
-      adminClient = getServiceRoleSupabaseClient();
+      await getRazorpayInstance().subscriptions.cancel(sub.razorpay_subscription_id, true);
     } catch {
-      // Fallback in local dev/testing
+      return NextResponse.json({error:'Cancellation could not be confirmed with Razorpay. Please contact support.'},{status:502});
     }
-
-    await adminClient
-      .from('business_subscriptions')
-      .update({
-        cancel_at_period_end: true,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('business_id', businessId);
+    const saved=await adminClient.from('business_subscriptions')
+      .update({cancel_at_period_end:true,updated_at:new Date().toISOString()})
+      .eq('business_id',businessId).eq('razorpay_subscription_id',sub.razorpay_subscription_id).select('id').single();
+    if(saved.error || !saved.data)return NextResponse.json({error:'Cancellation sent to Razorpay. Contact support to reconcile your account.'},{status:503});
 
     // Record activity
     await supabase.from('activities').insert({

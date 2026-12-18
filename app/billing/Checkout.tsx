@@ -40,6 +40,10 @@ export function Checkout({ plan, busy, setBusy, onVerified }: CheckoutProps) {
         body: JSON.stringify(payload),
       });
       const result = await res.json();
+      if(res.status===202 && result.pending){
+        setRetry(payload);
+        return;
+      }
       if (!res.ok || !result.success) throw new Error('Verification pending');
       setRetry(undefined);
       await onVerified();

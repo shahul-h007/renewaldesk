@@ -35,6 +35,17 @@ const server=createServer((req,res)=>{
   if(pathname==='/auth/v1/token'&&req.method==='POST')return send({access_token:token,refresh_token:'test-session',expires_in:3600,token_type:'bearer',user});
   if(req.headers.authorization!=='Bearer '+token)return send({message:'Sign in required'},401);
   if(pathname==='/auth/v1/user')return send(user);
+  if(pathname==='/rest/v1/rpc/rd_tag_desk' && req.method==='POST'){
+    let body='';
+    req.on('data',chunk=>body+=chunk);
+    req.on('end',()=>{
+      const input=JSON.parse(body);
+      if(input.op!=='list'||input.b!==business.id){writes.push(pathname);return send({},405)}
+      return send({invites:[],paid:true,manager:true,welcome:false,contact:{label:'Fixture Workshop',phone:'9000000000'},pack:null,
+        tags:[{state:'unused',code:'RD-1234ABCD',asset:null}],requests:[]});
+    });
+    return;
+  }
   if(!['GET','HEAD'].includes(req.method)){writes.push(pathname);return send({},405)}
   const table=pathname.split('/').pop();
   if(table==='business_members' && membershipOffline)return send({message:'Test membership unavailable'},403);
@@ -76,6 +87,9 @@ async function navigate(browser,width){
   };
   try{
     membershipOffline=width===390;
+    await p.goto('/smarttags?asset=asset-test');
+    assert.equal(new URL(p.url()).pathname,'/login');
+    assert.equal(new URL(p.url()).searchParams.get('redirectTo'),'/smarttags?asset=asset-test');
     await p.goto('/dashboard');
     assert.equal(new URL(p.url()).pathname,'/login');
     const anonymousUsage=await p.request.get(app+'/api/billing/usage?businessId='+business.id);
@@ -178,19 +192,33 @@ async function navigate(browser,width){
       }
       if(route==='billing'){
         await button('Start 14-Day Free Trial').waitFor();
-        await p.getByRole('link',{name:'Compare plans'}).click();
+        await p.getByRole('link',{name:'Billing options'}).click();
         await p.waitForURL(app+'/billing#plans');
         const plans=p.locator('#plans');
-        assert.equal(await plans.getByRole('radio').count(),6);
-        await plans.getByRole('radio',{name:/Founding Lifetime/}).check();
-        await plans.getByRole('heading',{name:'Founding Lifetime'}).waitFor();
-        assert.match(await plans.locator('[aria-live]').innerText(),/₹599 one time/);
+        assert.equal(await plans.getByRole('radio').count(),2);
+        await plans.getByRole('radio',{name:/Annual/}).check();
+        await plans.getByRole('heading',{name:'Business annual'}).waitFor();
+        assert.match(await plans.locator('[aria-live]').innerText(),/₹2,990 \/ year/);
         assert.equal(await p.locator('a[href="/pricing"]').count(),0);
         assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
       }
       if(route==='import')await p.locator('input[type=file]').waitFor({state:'attached'});
     }
     for(const route of ['services','templates','import','billing'])await menu(route,true);
+    await menu('smarttags',true);
+    await p.getByRole('link',{name:/Try a sample sticker/}).waitFor();
+    await p.getByRole('combobox',{name:'Appliance',exact:true}).selectOption('asset-test');
+    await p.getByLabel('Unused sticker code or QR link').fill('bad-code');
+    assert.ok(await button('Review assignment').isDisabled());
+    await p.getByLabel('Unused sticker code or QR link').fill('RD-1234ABCD');
+    await button('Review assignment').click();
+    await button('Confirm assignment').waitFor();
+    await button('Cancel').click();
+    await button('Requests').click();
+    await p.getByText('Open requests',{exact:true}).waitFor();
+    await button('Shop & packs').click();
+    await button('Request 50 stickers').waitFor();
+    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     await menu('dashboard');
     await p.getByRole('button',{name:'Start tutorial',exact:true}).first().click();
     await dlg.getByRole('link',{name:/Open Customers/}).click();
@@ -206,6 +234,30 @@ async function navigate(browser,width){
     await p.goto('/');
     await p.getByRole('link',{name:'Open dashboard',exact:true}).click();
     await p.waitForURL(app+'/dashboard');
+    await p.goto('/demo/smarttags');
+    await button('Upstairs purifier').click();
+    await button('Attach sample sticker').click();
+    await p.getByRole('heading',{name:'Upstairs purifier'}).waitFor();
+    await button('Scan sample sticker').click();
+    await button('WhatsApp the shop').click();
+    await p.getByText(/WhatsApp preview/).waitFor();
+    await button('View service dates').click();
+    await p.getByLabel('One-time code').fill('DEMO');
+    await button('Check code').click();
+    await p.getByText(/Next check · 3 Jul/).waitFor();
+    await button('Close private view').click();
+    await button('Request service').click();
+    await p.getByRole('combobox',{name:'What do you need?'}).selectOption('Water leak');
+    await p.getByRole('checkbox').check();
+    await button('Send sample request').click();
+    await p.getByText('Asha · Upstairs purifier',{exact:true}).waitFor();
+    await button('Confirm sample booking').click();
+    await button('Finish visit').click();
+    await p.getByText('WhatsApp draft · Unsent').waitFor();
+    await button('Start over').click();
+    await button('Attach sample sticker').waitFor();
+    assert.deepEqual(writes,[]);
+    console.log('Passed SmartTag assignment review and isolated service demo',width);
     await p.goto('/demo');
     await p.getByRole('button',{name:'WhatsApp',exact:true}).first().click();
     await button('Simulate sending').waitFor();

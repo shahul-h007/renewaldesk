@@ -2,14 +2,7 @@ import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { getSupabaseUrl, getSupabaseAnonKey, isSupabaseConfigured } from './config';
 
-/**
- * Validates that a redirect path is internal and safe, preventing open redirect attacks.
- */
-function isSafeInternalPath(path: string | null): boolean {
-  if (!path) return false;
-  const trimmed = path.trim();
-  return trimmed.startsWith('/') && !trimmed.startsWith('//') && !trimmed.includes('://');
-}
+import { getSafeInternalRedirect } from '../auth-utils';
 
 /**
  * Refreshes auth sessions and protects operational routes.
@@ -24,6 +17,8 @@ export async function updateSession(request: NextRequest) {
 
   const pathname = request.nextUrl.pathname;
 
+  if (pathname.startsWith('/t/') || pathname === '/api/tags/request' || pathname === '/api/tags/history' || pathname === '/api/tags/register') return response;
+
   // This GET handler refreshes its own session and checks membership before
   // reading workspace data. Avoid a second Auth round trip for the same request.
   if (pathname === '/api/billing/usage' && request.method === 'GET') return response;
@@ -33,6 +28,7 @@ export async function updateSession(request: NextRequest) {
     '/dashboard',
     '/customers',
     '/services',
+    '/smarttags',
     '/results',
     '/templates',
     '/import',
@@ -95,14 +91,17 @@ export async function updateSession(request: NextRequest) {
   if (!user && isProtectedPath) {
     const redirectUrl = request.nextUrl.clone();
     redirectUrl.pathname = '/login';
-    redirectUrl.searchParams.set('redirectTo', pathname);
+    const destination = request.nextUrl.clone();
+    destination.searchParams.delete('_rsc');
+    redirectUrl.search = '';
+    redirectUrl.searchParams.set('redirectTo', pathname + destination.search);
     return NextResponse.redirect(redirectUrl);
   }
 
   // Redirect authenticated user trying to access login/signup pages
   if (user && isAuthPath) {
     const rawRedirect = request.nextUrl.searchParams.get('redirectTo');
-    const safeTarget = isSafeInternalPath(rawRedirect) ? rawRedirect! : '/dashboard';
+    const safeTarget = getSafeInternalRedirect(rawRedirect);
     const redirectUrl = new URL(safeTarget, request.url);
     return NextResponse.redirect(redirectUrl);
   }

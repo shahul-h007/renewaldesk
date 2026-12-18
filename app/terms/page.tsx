@@ -250,10 +250,10 @@ export default function TermsOfServicePage() {
 
           <ul className="space-y-2 text-xs sm:text-sm text-slate-600 list-disc list-inside">
             <li>
-              <strong>Pricing Tiers:</strong> The website displays illustrative monthly subscription plans (Starter, Growth, Business) and features available for business tiers.
+              <strong>Business membership.</strong> Choose monthly or annual billing. Existing subscriptions and Founding Lifetime purchases retain their original terms. The first annual purchase includes one welcome pack per shop, claimed in SmartTags. Further packs are separate purchases.
             </li>
             <li>
-              <strong>Current Billing Status:</strong> Automated recurring payment gateway processing and credit card charging are not currently active on the platform. Workspace access is provided without automated charges unless explicitly authorized during commercial onboarding.
+              <strong>Billing.</strong> A free trial does not start automatic charges. When available, recurring payments require approval at checkout. Owners can cancel a subscription in Billing to stop future renewals. Sticker requests do not charge your account.
             </li>
             <li>
               <strong>No Long-Term Contracts:</strong> Users may stop using the service or close their account at any time without cancellation penalties.

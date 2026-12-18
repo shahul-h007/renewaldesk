@@ -1,4 +1,6 @@
 export type BillingPlanId =
+  | 'business_v2_monthly'
+  | 'business_v2_annual'
   | 'starter'
   | 'business'
   | 'business_growth'
@@ -6,8 +8,8 @@ export type BillingPlanId =
   | 'large_business'
   | 'founding_lifetime';
 
-export type BillingInterval = 'monthly' | 'one_time';
-export type BillingType = 'monthly_subscription' | 'lifetime_purchase' | 'free_trial';
+export type BillingInterval = 'monthly' | 'yearly' | 'one_time';
+export type BillingType = 'annual_subscription' | 'monthly_subscription' | 'lifetime_purchase' | 'free_trial';
 
 export interface BillingPlan {
   id: BillingPlanId;
@@ -47,6 +49,18 @@ export interface TrialInfo {
 }
 
 export const PLANS: Record<BillingPlanId, BillingPlan> = {
+  business_v2_monthly: {
+    id: 'business_v2_monthly', name: 'Business monthly', tagline: 'Pay month by month',
+    priceINR: 299, pricePaise: 29900, interval:'monthly', billingType:'monthly_subscription',
+    maxActiveCustomers:1000, planIdEnvKey:'RAZORPAY_BUSINESS_V2_MONTHLY_ID',
+    description:'SmartTag tools included. Order stickers separately.',
+  },
+  business_v2_annual: {
+    id:'business_v2_annual', name: 'Business annual', tagline: 'Save ₹598 a year',
+    priceINR:2990, pricePaise:299000, interval:'yearly', billingType:'annual_subscription',
+    maxActiveCustomers:1000, planIdEnvKey:'RAZORPAY_BUSINESS_V2_ANNUAL_ID',
+    description:'Includes the first 50 stickers once per shop.',
+  },
   starter: {
     id: 'starter',
     name: 'Starter',
@@ -123,7 +137,8 @@ export const PLANS: Record<BillingPlanId, BillingPlan> = {
   },
 };
 
-export const PLANS_LIST: BillingPlan[] = [
+// Keep historical IDs readable for customers, receipts and signed renewal events.
+export const LEGACY_PLANS: BillingPlan[] = [
   PLANS.starter,
   PLANS.business,
   PLANS.business_growth,
@@ -132,8 +147,14 @@ export const PLANS_LIST: BillingPlan[] = [
   PLANS.founding_lifetime,
 ];
 
+export const PLANS_LIST = [PLANS.business_v2_monthly, PLANS.business_v2_annual];
+
+export function offeredPlan(id:unknown) {
+  return PLANS_LIST.find(plan=>plan.id===id);
+}
+
 export function getPlanById(id: string): BillingPlan | undefined {
-  if (id in PLANS) {
+  if (typeof id==='string' && Object.prototype.hasOwnProperty.call(PLANS,id)) {
     return PLANS[id as BillingPlanId];
   }
   return undefined;
@@ -161,9 +182,9 @@ export function getTrialInfo(sub: {
   // If workspace has an active paid plan or lifetime purchase, it is converted
   if (
     sub &&
-    sub.status === 'active' &&
+    (sub.status === 'active' || sub.trial_status === 'converted') &&
     (sub.is_lifetime ||
-      sub.billing_type === 'monthly_subscription' ||
+      sub.billing_type === 'annual_subscription' || sub.billing_type === 'monthly_subscription' ||
       sub.billing_type === 'lifetime_purchase')
   ) {
     return {

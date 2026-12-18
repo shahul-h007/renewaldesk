@@ -1,88 +1,146 @@
 'use client';
 
 import { ReactNode, useState } from 'react';
-import { Check, ChevronDown, Sparkles } from 'lucide-react';
-import { BillingPlan, PLANS, PLANS_LIST, FOUNDING_LIFETIME_MAX_SLOTS } from '@/lib/billing/plans';
+import Link from 'next/link';
+import { Check, ChevronDown, ScanLine } from 'lucide-react';
+import { BillingPlan, PLANS_LIST, offeredPlan } from '@/lib/billing/plans';
 import { formatINR } from '@/lib/format';
+import { packPrice } from '@/lib/smarttags';
 import s from './PlanPicker.module.css';
 
 interface PlanPickerProps {
   currentId?: string;
   requestedId?: string | null;
-  soldOut?: boolean;
   busy?: boolean;
   children: (plan: BillingPlan) => ReactNode;
 }
 
 const features = [
-  'WhatsApp reminders', 'Recurring service schedules',
-  'Multiple appliances per customer', 'Excel and CSV imports',
+  'Multiple appliances per customer',
+  'Recurring service schedules',
+  'Editable WhatsApp reminders',
+  'CSV imports and service history',
+  'SmartTag inventory and service requests',
 ];
 
-export function PlanPicker({ currentId, requestedId, soldOut, busy, children }: PlanPickerProps) {
+export function PlanPicker({ currentId, requestedId, busy, children }: PlanPickerProps) {
   const [choice, setChoice] = useState<BillingPlan>();
-  const selected = choice ?? PLANS_LIST.find(plan => plan.id === requestedId)
-    ?? PLANS_LIST.find(plan => plan.id === currentId) ?? PLANS.business;
-
+  const selected = choice ?? offeredPlan(requestedId) ?? offeredPlan(currentId) ?? PLANS_LIST[0];
+  const annual = selected.interval === 'yearly';
   return (
     <section id="plans" aria-labelledby="plans-heading" className={s.plans}>
-      <h2 id="plans-heading">Compare plans</h2>
-      <p>Every plan includes all features. Choose how many active customers you need.</p>
+      <h2 id="plans-heading">Choose how to pay</h2>
+      <p>One Business plan. The same tools with either billing period.</p>
       <div className={s.layout}>
-        <fieldset className={s.choices} disabled={busy}>
-          <legend className="sr-only">Choose a plan</legend>
-          {PLANS_LIST.map(plan => {
-            const current = plan.id === currentId;
-            const limit = formatINR(plan.maxActiveCustomers);
-            return (
-              <label key={plan.id} className={s.row} data-selected={selected.id === plan.id}>
-                <input type="radio" name="plan" value={plan.id} checked={selected.id === plan.id}
-                  onChange={() => setChoice(plan)} />
-                <span>
-                  <span className={s.name}>
-                    {plan.name}
-                    {current ? <small>Current</small> : plan.isLifetime && soldOut ? <small>Sold out</small>
-                      : plan.isRecommended && <small><Sparkles size={12} aria-hidden />Recommended</small>}
+        <div>
+          <fieldset className={s.choices} disabled={busy}>
+            <legend className="sr-only">Billing period</legend>
+            {PLANS_LIST.map((plan) => {
+              const yearly = plan.interval === 'yearly';
+              return (
+                <label key={plan.id} className={s.row} data-selected={selected.id === plan.id}>
+                  <input
+                    type="radio"
+                    name="plan"
+                    checked={selected.id === plan.id}
+                    onChange={() => setChoice(plan)}
+                    value={plan.id}
+                  />
+                  <span>
+                    <span className={s.name}>
+                      {yearly ? 'Annual' : 'Monthly'}
+                      {currentId === plan.id ? <small>Current</small> : yearly && <small>Save ₹598</small>}
+                    </span>
+                    <span className={s.limit}>
+                      {yearly ? 'First 50 stickers included' : 'Stickers sold separately'}
+                    </span>
                   </span>
-                  <span className={s.limit}>{limit} active customers</span>
-                </span>
-                <span className={s.rate}>
-                  ₹{formatINR(plan.priceINR)}<span>{plan.isLifetime ? 'once' : '/ month'}</span>
-                </span>
-              </label>
-            );
-          })}
-        </fieldset>
-
+                  <span className={s.rate}>
+                    ₹{formatINR(plan.priceINR)}
+                    <span>/ {yearly ? 'year' : 'month'}</span>
+                  </span>
+                </label>
+              );
+            })}
+          </fieldset>
+          <div className={s.pack}>
+            <ScanLine size={26} />
+            <h3>SmartTag stickers</h3>
+            <p>
+              Link a QR sticker to each appliance. Customers can request a visit without creating an
+              account.
+            </p>
+            <b>₹{packPrice} per pack of 50</b>
+            <p>Order separately in SmartTags. We confirm delivery and any charges before dispatch.</p>
+            <Link href="/demo/smarttags">Try a sample sticker →</Link>
+          </div>
+        </div>
         <div className={s.summary}>
           <div className={s.price} aria-live="polite" aria-atomic="true">
             <h3>{selected.name}</h3>
-            <div><strong>₹{formatINR(selected.priceINR)}</strong> {selected.isLifetime ? 'one time' : '/ month'}</div>
+            <div>
+              <strong>₹{formatINR(selected.priceINR)}</strong> / {annual ? 'year' : 'month'}
+            </div>
             <p>Up to {formatINR(selected.maxActiveCustomers)} active customers</p>
           </div>
           <div className={s.details}>
             <ul>
-              {features.map(feature => <li key={feature}><Check size={16} aria-hidden />{feature}</li>)}
+              {features.map((feature) => (
+                <li key={feature}>
+                  <Check size={16} aria-hidden />
+                  {feature}
+                </li>
+              ))}
             </ul>
-            <p>{selected.isLifetime
-              ? `No recurring fees while RenewalDesk operates. Limited to the first ${FOUNDING_LIFETIME_MAX_SLOTS} purchases.`
-              : 'Renews automatically each month. You can cancel in Billing.'}</p>
+            <p>
+              {selected.description} Renews {annual ? 'annually' : 'monthly'} after payment approval. Cancel
+              in Billing.
+            </p>
             {children(selected)}
           </div>
         </div>
       </div>
       <div className={s.help}>
         <details>
-          <summary>Which customers count toward my limit?<ChevronDown size={18} aria-hidden /></summary>
-          <p>Only active customers count, even if they have several appliances. Archive inactive customers to free up space and keep their history.</p>
+          <summary>
+            Do I need stickers to use RenewalDesk?
+            <ChevronDown size={18} />
+          </summary>
+          <p>
+            No. Track visits and prepare reminders without stickers. Annual members can claim one welcome
+            pack per shop. Annual renewals do not include another pack.
+          </p>
         </details>
         <details>
-          <summary>How do cancellations and refunds work?<ChevronDown size={18} aria-hidden /></summary>
-          <p>The workspace owner can cancel a monthly subscription in Billing. Access continues until the paid period ends. Partially used months are generally non-refundable. <a href="mailto:shahulhmd.connect@gmail.com">Contact support</a> for help.</p>
+          <summary>
+            Which customers count?
+            <ChevronDown size={18} />
+          </summary>
+          <p>
+            Each active customer counts once, even with several machines. Archived customers keep their
+            history.
+          </p>
         </details>
         <details>
-          <summary>What does Founding Lifetime cover?<ChevronDown size={18} aria-hidden /></summary>
-          <p>Pay ₹{formatINR(PLANS.founding_lifetime.priceINR)} once for up to {PLANS.founding_lifetime.maxActiveCustomers} active customers in one workspace. Access lasts as long as RenewalDesk operates. Availability is limited to {FOUNDING_LIFETIME_MAX_SLOTS} purchases.</p>
+          <summary>
+            What happens to my existing plan?
+            <ChevronDown size={18} />
+          </summary>
+          <p>
+            Existing monthly and lifetime customers keep their original limits and prices. Contact support
+            before changing plans.
+          </p>
+        </details>
+        <details>
+          <summary>
+            What happens when I cancel?
+            <ChevronDown size={18} />
+          </summary>
+          <p>
+            Access continues to the paid end date. Sticker pages then show only published contact options.
+            You can pause public pages at any time.{' '}
+            <a href="mailto:shahulhmd.connect@gmail.com">Contact support</a> for billing help.
+          </p>
         </details>
       </div>
     </section>

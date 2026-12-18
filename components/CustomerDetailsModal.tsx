@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import React, { useState, useEffect } from 'react';
 import { Customer, Asset, ServiceRecord } from '@/lib/types';
 import { useRenewalDesk } from '@/lib/store';
@@ -46,7 +47,7 @@ export function CustomerDetailsModal({
   customer,
   onCustomerUpdated,
 }: CustomerDetailsModalProps) {
-  const { assets, services, updateCustomer, business } = useRenewalDesk();
+  const { assets, services, updateCustomer, business, isDatabaseMode } = useRenewalDesk();
   const toast = useToast();
 
   // Edit Mode state
@@ -370,7 +371,7 @@ export function CustomerDetailsModal({
               {custAssets.length > 0 ? (
                 <div className="space-y-2">
                   {custAssets.map((asset) => {
-                    const assetService = custServices.find((s) => s.assetId === asset.id) || custServices[0];
+                    const assetService = custServices.find((s) => s.assetId === asset.id);
                     const dueInfo = assetService ? calculateDueStatus(assetService.nextDueDate) : null;
 
                     return (
@@ -386,6 +387,7 @@ export function CustomerDetailsModal({
                             {assetService?.serviceName || 'Periodic Maintenance'}
                             {asset.location && ` • ${asset.location}`}
                           </p>
+                          {isDatabaseMode && <Link onClick={onClose} href={'/smarttags?asset='+encodeURIComponent(asset.id)} className="inline-flex min-h-11 items-center text-blue-700 text-sm font-bold">Manage SmartTag →</Link>}
                         </div>
 
                         {dueInfo && (

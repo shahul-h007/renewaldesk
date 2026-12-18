@@ -5,6 +5,7 @@ import path from 'node:path';
 import {
   PLANS,
   getTrialInfo,
+  LEGACY_PLANS,
   PLANS_LIST,
   getPlanById,
   getActiveCustomerLimit,
@@ -37,7 +38,8 @@ console.log('--- Suite 1: Centralized Plan Configuration Integrity ---');
     'founding_lifetime',
   ];
 
-  assert.equal(PLANS_LIST.length, 6, 'There must be exactly 6 plans configured');
+  assert.equal(LEGACY_PLANS.length, 6, 'Keep all prior plans for existing customers');
+  assert.deepEqual(PLANS_LIST.map(p=>p.id), ['business_v2_monthly','business_v2_annual']);
   for (const id of expectedPlanIds) {
     assert.ok(PLANS[id as keyof typeof PLANS], `Plan ${id} must exist in PLANS dictionary`);
   }

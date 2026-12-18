@@ -1,13 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import './workspace.css';
-import { AuthProvider } from '@/lib/auth-context';
-import { RenewalDeskProvider } from '@/lib/store';
-import { ToastProvider } from '@/components/ui/Toast';
-import { TutorialProvider } from '@/components/TutorialContext';
-import { TutorialCoach } from '@/components/TutorialCoach';
-import { SpeedInsights } from '@vercel/speed-insights/next';
-import { Analytics } from '@vercel/analytics/next';
+import Providers from './Providers';
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -38,18 +32,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="min-h-screen bg-gray-50 text-gray-900 antialiased font-sans">
-        <AuthProvider>
-          <RenewalDeskProvider>
-            <ToastProvider>
-              <TutorialProvider>
-                {children}
-                <TutorialCoach />
-              </TutorialProvider>
-            </ToastProvider>
-          </RenewalDeskProvider>
-        </AuthProvider>
-        <SpeedInsights />
-        <Analytics />
+        <Providers>{children}</Providers>
       </body>
     </html>
   );

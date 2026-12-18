@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
 import Image from 'next/image';
 import { ArrowRight, Check, ChevronDown, Menu, X, Play, Rotate3D, RotateCcw, CalendarDays, MessageCircle, CircleCheck, Calculator } from 'lucide-react';
-import { FREE_TRIAL_DURATION_DAYS, FREE_TRIAL_MAX_CUSTOMERS, PLANS_LIST, PLANS } from '@/lib/billing/plans';
+import { FREE_TRIAL_DURATION_DAYS, FREE_TRIAL_MAX_CUSTOMERS, PLANS_LIST } from '@/lib/billing/plans';
 import { formatINR } from '@/lib/format';
 import s from './landing.module.css';
 
@@ -17,7 +17,7 @@ const services = [
 ];
 
 const navigation = [
-  ['How it works', '#how-it-works'], ['Revenue calculator', '#roi-calculator'], ['Pricing', '/pricing'],
+  ['How it works', '#how-it-works'], ['SmartTags', '/demo/smarttags'], ['Pricing', '/pricing'],
 ];
 
 function Logo() {
@@ -186,24 +186,23 @@ function Estimate() {
 }
 
 function Pricing() {
-  const monthly = PLANS_LIST.filter(p=>p.interval==='monthly');
-  const [selection,setSelection] = useState(1);
-  const plan = monthly[selection];
+  const [selection,setSelection] = useState(0);
+  const plan = PLANS_LIST[selection];
   return <section id="pricing" className={s.pricing}>
     <div>
-      <div className={s.label}>Pricing</div>
-      <h2>How many customers do you serve?</h2>
-      <p>Start with a {FREE_TRIAL_DURATION_DAYS}-day trial for up to {FREE_TRIAL_MAX_CUSTOMERS} active customers. Choose a plan as your list grows.</p>
-      <div className={s.planChoices} role="group" aria-label="Active customer limit">
-        {monthly.map((p,i)=><button key={p.id} onClick={()=>setSelection(i)} aria-pressed={selection===i}>{formatINR(p.maxActiveCustomers)}</button>)}
+      <div className={s.label}>RenewalDesk Business</div>
+      <h2>One plan for your shop.</h2>
+      <p>Try it free for {FREE_TRIAL_DURATION_DAYS} days with up to {FREE_TRIAL_MAX_CUSTOMERS} active customers. Both billing options include service reminders, customer records and the SmartTag inbox.</p>
+      <div className={s.planChoices} role="group" aria-label="Billing period">
+        {['Monthly','Annual'].map((label,i)=><button key={label} onClick={()=>setSelection(i)} aria-pressed={selection===i}>{label}</button>)}
       </div>
     </div>
     <div className={s.price} aria-live="polite">
       <h3>{plan.name}</h3>
-      <div><strong>₹{formatINR(plan.priceINR)}</strong> / month</div>
+      <div><strong>₹{formatINR(plan.priceINR)}</strong> / {selection?'year':'month'}</div>
       <p>Up to {formatINR(plan.maxActiveCustomers)} active customers</p>
-      <Link className={s.primary} href="/pricing">Compare all plans</Link>
-      <small>Founding Lifetime · ₹{formatINR(PLANS.founding_lifetime.priceINR)} once, subject to availability.</small>
+      <Link className={s.primary} href={'/pricing?plan='+plan.id}>See what’s included</Link>
+      <small>{plan.description}</small>
     </div>
   </section>;
 }
@@ -227,12 +226,24 @@ export default function Landing() {
               <Link href={user?'/dashboard':'/signup'} className={s.primary}>{user?'Open dashboard':'Start free trial'} <ArrowRight size={20}/></Link>
               <Link href="/demo" className={s.demo}><Play size={17} fill="currentColor"/>Try demo</Link>
             </div>
-            <div className={s.trial}>{FREE_TRIAL_DURATION_DAYS} days free · Plans from ₹{PLANS.starter.priceINR}/month</div>
+            <div className={s.trial}>{FREE_TRIAL_DURATION_DAYS} days free · No card needed</div>
           </div>
           <Calendar show={show}/>
         </section>
         <ServiceWalkthrough step={step} setStep={setStep}/>
       </div>
+      <section className={s.tagFeature}>
+        <div>
+          <div className={s.label}>SmartTags</div>
+          <h2>One scan to reach your shop.</h2>
+          <p>Put a QR sticker on each appliance. Customers can ask for a repair without saving your number. Your inbox shows which machine needs help.</p>
+          <Link className={s.primary} href="/demo/smarttags">Try a sample sticker <ArrowRight size={18}/></Link>
+        </div>
+        <div className={s.tagScene}>
+          <Image src="/desk/item1.webp" width={250} height={250} alt="Water purifier" unoptimized/>
+          <div><span>New service request</span><b>Kitchen purifier</b><small>Water leak · Morning callback</small></div>
+        </div>
+      </section>
       <Estimate />
       <div className={s.wrap}>
         <Pricing/>

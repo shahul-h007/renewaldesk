@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { SupabaseClient } from '@supabase/supabase-js';
 import { verifyWebhookSignature } from '@/lib/billing/razorpay';
-import { getPlanById, PLANS } from '@/lib/billing/plans';
+import { getPlanById, PLANS, offeredPlan } from '@/lib/billing/plans';
 import { getWebhookSupabaseClient } from '@/lib/billing/webhook-client';
 
 export const dynamic = 'force-dynamic';
@@ -391,6 +391,19 @@ export async function POST(request: Request) {
           );
         }
 
+        if (offeredPlan(planId)) {
+          if (!Number.isSafeInteger(subEntity.current_start) || !Number.isSafeInteger(subEntity.current_end)
+            || !subEntity.plan_id || subEntity.current_end <= subEntity.current_start)
+            throw new Error('Missing provider period or plan.');
+          const {error}=await supabase.rpc('rd_apply_business_charge',{
+            b:businessId,plan:plan.id,provider:subEntity.plan_id,sub:subId,payment:paymentId,amount:paymentAmount,
+            starts:new Date(subEntity.current_start*1000).toISOString(),ends:new Date(subEntity.current_end*1000).toISOString()
+          });
+          if(error)throw new Error('Unable to reconcile Business renewal.');
+          await recordWebhookCompleted(supabase,eventId,'completed');
+          return NextResponse.json({success:true,eventId,plan:plan.id});
+        }
+
         const currentStart = subEntity?.current_start
           ? new Date(subEntity.current_start * 1000).toISOString()
           : new Date().toISOString();
@@ -507,7 +520,7 @@ export async function POST(request: Request) {
           metadata: {
             webhook_event_id: eventId,
           },
-        }, { onConflict: 'razorpay_payment_id' });
+        }, { onConflict: 'razorpay_payment_id', ignoreDuplicates: true });
 
         if (failErr) {
           throw new Error(`Failed to record failed payment transaction: [${failErr.code}] ${failErr.message}`);

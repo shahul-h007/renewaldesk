@@ -190,3 +190,10 @@
  .walkthrough h2{margin-bottom:22px}
  .walkthrough .steps{grid-row:4}
 }
+.tagFeature{width:min(90%,1250px);margin:0 auto clamp(58px,9vw,130px);display:grid;grid-template-columns:1fr 1fr;gap:8%;align-items:center}
+.tagFeature p{margin:20px 0 25px;max-width:26em}
+.tagScene{border-radius:29px;background:linear-gradient(145deg,#e0edff,#eef3ff);display:grid;place-items:center;padding:22px}
+.tagScene img{width:min(72%,250px);transform:rotate(-7deg)}
+.tagScene>div{display:grid;gap:6px;background:#fff;border-radius:18px;padding:18px 24px;box-shadow:0 8px 30px #13256712;transform:translateY(-12px);width:min(100%,335px)}
+.tagScene b{font-size:1.28rem;letter-spacing:-.04em}.tagScene span{font-size:.86rem;color:var(--blue);font-weight:700}.tagScene small{color:var(--muted);font-size:.94rem}
+@media(max-width:790px){.tagFeature{grid-template-columns:minmax(0,1fr);gap:30px}.tagScene img{width:165px}}

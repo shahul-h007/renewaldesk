@@ -125,7 +125,7 @@ export async function POST(request: Request) {
       if (
         existingSub.status === 'active' &&
         (existingSub.is_lifetime ||
-          existingSub.billing_type === 'monthly_subscription' ||
+          existingSub.billing_type === 'annual_subscription' || existingSub.billing_type === 'monthly_subscription' ||
           existingSub.billing_type === 'lifetime_purchase')
       ) {
         return NextResponse.json(

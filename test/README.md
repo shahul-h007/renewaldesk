@@ -10,8 +10,9 @@ Run commands from the repository root using Node 24. Start with `npm ci` to inst
 | `npm run lint` | Check application code with ESLint. |
 | `npm run build` | Type-check and build the production app. |
 | `npm run test:browser` | Exercise the public demo tutorial at 320, 390, 768 and 1440 pixels. |
-| `npm run test:workspace` | Follow sign-in, menus and controls across eight workspace routes using a local Supabase fixture. |
-| `npm run test:viewport` | Check eight public routes at six sizes, plus eight workspace routes when a test session is supplied. |
+| `npm run test:workspace` | Follow sign-in, menus and controls across nine workspace routes using a local Supabase fixture. Runs the SmartTag scan checks afterwards. |
+| `npm run test:tags` | Check public scans and registration using Chromium, Next.js and disposable PostgreSQL. |
+| `npm run test:viewport` | Check ten public routes at six sizes, plus nine workspace routes when a test session is supplied. |
 | `npm run test:integration` | Run the three live Supabase suites against a disposable test environment. |
 
 ## Browser checks
@@ -31,6 +32,7 @@ The [viewport script](../scripts/check-viewport-overflow.mjs) checks page width 
 | Customer records | [Addresses](customer-address.test.ts), [archive and restore](customer-archive-and-restore.test.ts), [duplicate detection](import-duplicate-detection.test.ts), [missing assets](import-asset-fallback.test.ts) |
 | Service work | [Catalog presets](category-catalog-presets.test.ts), [recurrence](recurrence-and-service-types.test.ts), [messages](whatsapp-templates.test.ts), [template prompts](ai-prompt-generator.test.ts), [revenue](analytics-and-revenue.test.ts) |
 | Account and storage | [Schema checks](backend-schema-and-rls.test.ts), [loading and persistence](cloud-loading-and-persistence.test.ts), [hardening](security-hardening.test.ts) |
+| SmartTags | [Assignments, requests and access](smarttags.test.ts), [signed Business payments](business-payment.test.ts) |
 | Billing | [Limits](billing-and-limits.test.ts), [trial rules](trial-and-billing.test.ts), [checkout configuration](razorpay-config-id.test.ts), [webhook simulations](webhook-audit.test.ts) |
 
 The old lesson engine and positioning tests cover legacy utilities. The active tutorial uses [practice state](../lib/practice.ts) and a native dialog. Use the practice and browser tests for that flow.
@@ -55,3 +57,10 @@ export NEXT_PUBLIC_SITE_URL=http://localhost:3013
 ```
 
 In the first terminal run `npm run build && node_modules/.bin/next start -H 127.0.0.1 -p 3013`. In the second, set `RD_BROWSER` as described above and run `npm run test:workspace`. Keep these settings local to the test checkout.
+
+
+## Sticker and payment checks
+
+The [SmartTag browser check](../scripts/tag-qa.ts) uses the fixture environment above and a production build. It starts a separate local Next server on port 3014 and a loopback API on 54489. Run it separately with `npm run test:tags` or as part of `npm run test:workspace`. Keep both ports free for this check. The API runs the tag procedures from the migrations in disposable PostgreSQL. It checks anonymous service requests, private dates, one-time codes, pending registrations and a fresh scan after retirement.
+
+The local payment test signs fixture events and exercises the webhook route against the migrated test database. Complete hosted Supabase, Razorpay test-mode, mobile WhatsApp and physical print checks with the [pilot guide](../docs/SMARTTAGS.md) before rollout.

@@ -31,6 +31,8 @@ export function getServiceRoleSupabaseClient(): SupabaseClient {
   }
 
   return createClient(url, serviceRoleKey, {
+    // Never persist privileged RPC reads in Next's server fetch cache.
+    global: { fetch: (input, init) => fetch(input, { ...init, cache: 'no-store' }) },
     auth: {
       persistSession: false,
       autoRefreshToken: false,

@@ -218,6 +218,7 @@ export default function DemoPage() {
             <GuideButton/>
           </div>
         </div>
+        <Link href="/demo/smarttags" className="rd-guide-link mb-4">Try a SmartTag request <ArrowRight size={16}/></Link>
         <nav className="rd-demo-access" aria-label="Real workspace">
           <span>{user?'Your business records are in your workspace.':'Already have a business account?'}</span>
           <Link href="/dashboard" prefetch={false}>{user?'Open my dashboard':'Log in to my workspace'} <ArrowRight size={16}/></Link>

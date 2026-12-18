@@ -370,6 +370,10 @@ export default function PrivacyPolicyPage() {
             </div>
           </div>
         </section>
+        <section className="bg-white rounded-2xl border p-6 space-y-3">
+          <h2 className="text-xl font-bold">SmartTag service requests</h2>
+          <p>A public sticker shows the contact the shop publishes and the label code. Recent visit dates and the next scheduled date require a single-use code shared by the shop with the registered contact. With a separate invitation, customers can share their name, phone and appliance with the shop for approval. A submitted request shares your callback number, preferred time and issue with that shop. The shop uses these details to arrange service. Contact the shop to correct or remove a request. A call or WhatsApp link opens a separate service.</p>
+        </section>
       </main>
 
       {/* Footer */}

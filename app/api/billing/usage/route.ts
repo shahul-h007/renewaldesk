@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
-import { getRazorpayCredentials } from '@/lib/billing/razorpay';
+import { businessCheckoutEnabled } from '@/lib/billing/razorpay';
 import {
   getPlanById,
   PLANS,
@@ -16,7 +16,7 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const businessId = searchParams.get('businessId');
 
-    const { isConfigured } = getRazorpayCredentials();
+    const isConfigured = businessCheckoutEnabled();
 
     if (!businessId) {
       return NextResponse.json({
@@ -75,7 +75,7 @@ export async function GET(request: Request) {
       sub &&
       sub.status === 'active' &&
       (sub.is_lifetime ||
-        sub.billing_type === 'monthly_subscription' ||
+        sub.billing_type === 'annual_subscription' || sub.billing_type === 'monthly_subscription' ||
         sub.billing_type === 'lifetime_purchase')
     ) {
       // Paid plan or Founding Lifetime
@@ -84,6 +84,11 @@ export async function GET(request: Request) {
       planName = paidPlan.name;
       maxCapacity = sub.max_active_customers || paidPlan.maxActiveCustomers;
       remainingCapacity = Math.max(0, maxCapacity - active);
+      isTrial = false;
+    } else if (sub && sub.billing_type !== 'free_trial' && getPlanById(sub.plan_id)) {
+      planId = sub.plan_id;
+      planName = getPlanById(sub.plan_id)!.name;
+      maxCapacity = sub.max_active_customers;
       isTrial = false;
     } else if (trialInfo.isNotStarted) {
       planId = 'not_started';
@@ -134,8 +139,10 @@ export async function GET(request: Request) {
         cancelAtPeriodEnd: sub?.cancel_at_period_end || false,
       },
       lifetimeSlotsClaimed: lifetimeCount ?? 0,
-      lifetimeSlotsTotal: FOUNDING_LIFETIME_MAX_SLOTS,
-      role: membership.role,
+      lifetimeSlotsTotal: FOUNDING_LIFETIME_MAX_SLOTS,
+
+      role: membership.role,
+
       paymentsConfigured: isConfigured,
     });
   } catch (err: any) {

@@ -15,6 +15,8 @@ export default function robots(): MetadataRoute.Robots {
         '/import/',
         '/results/',
         '/billing/',
+        '/smarttags',
+        '/t/',
         '/api/',
       ],
     },

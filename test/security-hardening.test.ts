@@ -124,6 +124,8 @@ async function runSecurityTests() {
   assert.strictEqual(getSafeInternalRedirect('/\\evil.com', '/dashboard'), '/dashboard');
   assert.strictEqual(getSafeInternalRedirect('https://evil.com/phish', '/dashboard'), '/dashboard');
   assert.strictEqual(getSafeInternalRedirect('javascript:alert(1)', '/dashboard'), '/dashboard');
+  assert.strictEqual(getSafeInternalRedirect('/\t/example.invalid', '/dashboard'), '/dashboard');
+  assert.strictEqual(getSafeInternalRedirect('/smarttags?asset=abc', '/dashboard'), '/smarttags?asset=abc');
   assert.strictEqual(getSafeInternalRedirect('/customers', '/dashboard'), '/customers');
   assert.strictEqual(getSafeInternalRedirect('/settings?tab=profile', '/dashboard'), '/settings?tab=profile');
   assert.strictEqual(getSafeInternalRedirect('/billing', '/dashboard'), '/billing');

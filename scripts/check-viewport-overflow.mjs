@@ -4,8 +4,8 @@ import { chromium } from 'playwright-core';
 import assert from 'node:assert/strict';
 const baseURL=process.env.RD_BASE_URL || 'http://localhost:3000';
 const storageState=process.env.RD_TEST_STORAGE;
-const paths=['/','/demo','/pricing','/login','/signup','/forgot-password','/terms','/privacy'];
-const workspace=['/dashboard','/customers','/results','/services','/templates','/settings','/billing','/import'];
+const paths=['/','/demo','/demo/smarttags','/t/inactive','/pricing','/login','/signup','/forgot-password','/terms','/privacy'];
+const workspace=['/dashboard','/customers','/results','/services','/templates','/settings','/billing','/import','/smarttags'];
 const browser=await chromium.launch({executablePath:process.env.RD_BROWSER});
 const failures=[];
 try{

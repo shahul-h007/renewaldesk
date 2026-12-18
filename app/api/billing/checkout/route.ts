@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
-import { getPlanById, PLANS, FOUNDING_LIFETIME_MAX_SLOTS } from '@/lib/billing/plans';
-import { getRazorpayInstance, getRazorpayCredentials } from '@/lib/billing/razorpay';
+import { offeredPlan } from '@/lib/billing/plans';
+import { getRazorpayInstance, getRazorpayCredentials, businessCheckoutEnabled } from '@/lib/billing/razorpay';
+import { getServiceRoleSupabaseClient } from '@/lib/supabase/service-role';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limiter';
 
 export const dynamic = 'force-dynamic';
@@ -9,7 +10,10 @@ export const dynamic = 'force-dynamic';
 export async function POST(request: Request) {
   try {
     const supabase = createServerSupabaseClient();
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
 
     if (authError || !user) {
       return NextResponse.json({ error: 'Authentication required. Please sign in.' }, { status: 401 });
@@ -26,7 +30,7 @@ export async function POST(request: Request) {
     if (!rateLimit.success) {
       return NextResponse.json(
         { error: 'Too many checkout requests. Please wait a few minutes before trying again.' },
-        { status: 429, headers: { 'Retry-After': '60' } }
+        { status: 429, headers: { 'Retry-After': '60' } },
       );
     }
 
@@ -48,163 +52,118 @@ export async function POST(request: Request) {
     if (memberErr || !membership) {
       return NextResponse.json(
         { error: 'You are not an authorized member of this business workspace.' },
-        { status: 403 }
+        { status: 403 },
       );
     }
 
     if (membership.role !== 'owner' && membership.role !== 'manager') {
       return NextResponse.json(
         { error: 'Only business owners or managers can modify billing and upgrade plans.' },
-        { status: 403 }
+        { status: 403 },
       );
     }
 
     // 2. Validate plan from trusted server configuration
-    const plan = getPlanById(planId);
-    if (!plan) {
-      return NextResponse.json({ error: 'Invalid plan selected.' }, { status: 400 });
-    }
+    const plan = offeredPlan(planId);
+    if (!plan) return NextResponse.json({ error: 'This plan is no longer for sale.' }, { status: 400 });
+    if (!businessCheckoutEnabled())
+      return NextResponse.json({ error: 'Online checkout is paused.' }, { status: 503 });
 
-    const { keyId, isConfigured } = getRazorpayCredentials();
-    if (!isConfigured) {
-      return NextResponse.json(
-        { error: 'Online payments are not available yet. Please use the 14-day free trial.', paymentsAvailable: false },
-        { status: 503 }
-      );
-    }
-
+    const { keyId } = getRazorpayCredentials();
     const razorpay = getRazorpayInstance();
-
-    // 3. Handle Founding Lifetime Plan (One-Time Order)
-    if (plan.id === 'founding_lifetime') {
-      // Check current active lifetime subscriptions count
-      const { count, error: countErr } = await supabase
+    const admin = getServiceRoleSupabaseClient();
+    const provider = process.env[plan.planIdEnvKey!]!;
+    const [sub, customers, providerPlan] = await Promise.all([
+      admin
         .from('business_subscriptions')
-        .select('*', { count: 'exact', head: true })
-        .eq('is_lifetime', true)
-        .eq('status', 'active');
+        .select('billing_type,is_lifetime,status')
+        .eq('business_id', businessId)
+        .maybeSingle(),
+      admin
+        .from('customers')
+        .select('id', { count: 'exact', head: true })
+        .eq('business_id', businessId)
+        .is('archived_at', null),
+      razorpay.plans.fetch(provider),
+    ]);
+    if (sub.error || customers.error || customers.count == null)
+      throw new Error('Billing data unavailable');
+    if (
+      (sub.data && (sub.data.is_lifetime || sub.data.billing_type !== 'free_trial')) ||
+      customers.count > plan.maxActiveCustomers
+    )
+      return NextResponse.json(
+        { error: 'Contact support to review your current plan and limits before switching.' },
+        { status: 409 },
+      );
+    if (
+      providerPlan.id !== provider ||
+      providerPlan.period !== plan.interval ||
+      Number(providerPlan.interval) !== 1 ||
+      Number(providerPlan.item.amount) !== plan.pricePaise ||
+      providerPlan.item.currency !== 'INR'
+    )
+      throw new Error('Plan configuration mismatch');
 
-      if (!countErr && (count ?? 0) >= FOUNDING_LIFETIME_MAX_SLOTS) {
-        return NextResponse.json(
-          { error: 'All 25 Founding Lifetime launch slots have been claimed.' },
-          { status: 400 }
-        );
-      }
-
-      // Create Razorpay Order for one-time payment
-      const order = await razorpay.orders.create({
-        amount: plan.pricePaise, // ₹599 = 59900 paise
-        currency: 'INR',
-        receipt: `ord_${businessId.slice(0, 8)}_${Date.now().toString().slice(-6)}`,
-        notes: {
-          businessId,
-          userId: user.id,
-          planId: plan.id,
-          billingType: 'lifetime_purchase',
-        },
-      });
-
-      // Log transaction as 'created'
-      await supabase.from('payment_transactions').insert({
-        business_id: businessId,
-        user_id: user.id,
-        plan_id: plan.id,
-        billing_type: 'lifetime_purchase',
-        amount_paise: plan.pricePaise,
-        currency: 'INR',
-        status: 'created',
-        razorpay_order_id: order.id,
-        metadata: {
-          receipt: order.receipt,
-        },
-      });
-
-      return NextResponse.json({
-        type: 'order',
-        orderId: order.id,
-        amount: order.amount,
-        currency: order.currency,
-        keyId,
-        planId: plan.id,
-        planName: plan.name,
-        priceINR: plan.priceINR,
-        maxActiveCustomers: plan.maxActiveCustomers,
-      });
-    }
-
-    // 4. Handle Recurring Monthly Subscription Plans
-    // Find Razorpay Plan ID from environment
-    const envKey = plan.planIdEnvKey;
-    let razorpayPlanId = envKey ? process.env[envKey] : null;
-
-    if (!razorpayPlanId) {
-      // If plan ID is not set in env, check or create standard plan dynamically
-      try {
-        const createdPlan = await razorpay.plans.create({
-          period: 'monthly',
-          interval: 1,
-          item: {
-            name: `RenewalDesk ${plan.name} Plan`,
-            amount: plan.pricePaise,
-            currency: 'INR',
-            description: `Monthly subscription for RenewalDesk ${plan.name} (${plan.maxActiveCustomers} active customers)`,
-          },
-        });
-        razorpayPlanId = createdPlan.id;
-      } catch (planErr: any) {
-        console.error('Error finding or creating Razorpay subscription plan:', planErr);
-        return NextResponse.json(
-          {
-            error: `Razorpay plan for ${plan.name} is not configured. Set ${envKey} in server environment or configure subscription plans in Razorpay dashboard.`,
-          },
-          { status: 500 }
-        );
-      }
-    }
-
-    // Create Subscription
-    const subscription = await razorpay.subscriptions.create({
-      plan_id: razorpayPlanId,
-      total_count: 120, // 10 years monthly max
-      quantity: 1,
-      customer_notify: 1,
-      notes: {
-        businessId,
-        userId: user.id,
-        planId: plan.id,
-        billingType: 'monthly_subscription',
-      },
-    });
-
-    // Log transaction as 'created'
-    await supabase.from('payment_transactions').insert({
+    // Reserve before contacting the gateway so double taps cannot start two mandates.
+    const reservation = await admin.from('business_checkouts').insert({
       business_id: businessId,
       user_id: user.id,
       plan_id: plan.id,
-      billing_type: 'monthly_subscription',
-      amount_paise: plan.pricePaise,
-      currency: 'INR',
-      status: 'created',
-      razorpay_subscription_id: subscription.id,
-      metadata: {
-        plan_id: razorpayPlanId,
-      },
+      provider_plan: provider,
     });
-
+    let subscriptionId: string;
+    if (reservation.error) {
+      if (reservation.error.code !== '23505') throw reservation.error;
+      const { data: existing, error } = await admin
+        .from('business_checkouts')
+        .select('subscription_id')
+        .eq('business_id', businessId)
+        .eq('user_id', user.id)
+        .eq('plan_id', plan.id)
+        .eq('provider_plan', provider)
+        .maybeSingle();
+      if (
+        error ||
+        !existing?.subscription_id ||
+        (await razorpay.subscriptions.fetch(existing.subscription_id)).status !== 'created'
+      )
+        return NextResponse.json(
+          { error: 'Another checkout is pending. Refresh Billing or contact support. Do not pay twice.' },
+          { status: 409 },
+        );
+      subscriptionId = existing.subscription_id;
+    } else {
+      const subscription = await razorpay.subscriptions.create({
+        plan_id: provider,
+        total_count: plan.interval === 'yearly' ? 10 : 120,
+        quantity: 1,
+        customer_notify: 1,
+        notes: { businessId, userId: user.id, planId: plan.id, billingType: plan.billingType },
+      });
+      subscriptionId = subscription.id;
+      const saved = await admin
+        .from('business_checkouts')
+        .update({ subscription_id: subscriptionId })
+        .eq('business_id', businessId)
+        .is('subscription_id', null)
+        .select('business_id')
+        .single();
+      if (saved.error || !saved.data) throw new Error('Reconcile pending checkout');
+    }
     return NextResponse.json({
       type: 'subscription',
-      subscriptionId: subscription.id,
+      subscriptionId,
       keyId,
       planId: plan.id,
       planName: plan.name,
       priceINR: plan.priceINR,
       maxActiveCustomers: plan.maxActiveCustomers,
     });
-  } catch (err: any) {
-    console.error('Checkout session creation error:', err);
+  } catch {
     return NextResponse.json(
-      { error: err?.message || 'Failed to initialize payment checkout session.' },
-      { status: 500 }
+      { error: 'Checkout could not be confirmed. Refresh Billing or contact support before retrying.' },
+      { status: 503 },
     );
   }
 }
