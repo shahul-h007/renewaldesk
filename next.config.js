@@ -44,6 +44,9 @@ const securityHeaders = [
 
 const nextConfig = {
   reactStrictMode: true,
+  env: {
+    NEXT_PUBLIC_SMARTTAG_ORIGIN: process.env.NEXT_PUBLIC_SMARTTAG_ORIGIN || process.env.NEXT_PUBLIC_SITE_URL || 'https://renewaldesk.chronyx.in',
+  },
   experimental: {
     cpus: 1,
     workerThreads: false,

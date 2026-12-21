@@ -409,3 +409,28 @@
     font-size: 1.9rem;
   }
 }
+
+.inventoryRow {
+  display: flex;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 14px 0 6px;
+  border-top: 1px solid #e3e9f1;
+}
+.inventoryDetails {
+  display: flex;
+  flex: 1 1 150px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.inventoryDetails > b { font-variant-numeric: tabular-nums; }
+.inventoryDetails > .link { text-align: left; }
+.inventoryRow > .back { margin-top: -9px; }
+@media (max-width: 375px) {
+  .inventoryRow > .back { margin: 0; }
+}

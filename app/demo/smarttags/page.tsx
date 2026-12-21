@@ -55,7 +55,7 @@ const scenes = [
 export default function TryTags() {
   const [step, setStep] = useState(0),
     [machine, setMachine] = useState(machines[0]),
-    [ticket, setTicket] = useState<Submission>();
+    [ticket, setTicket] = useState<Pick<Submission, 'issue' | 'time'>>();
   const lastStep = useRef(step);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {

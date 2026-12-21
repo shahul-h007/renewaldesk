@@ -26,8 +26,8 @@ export function PlanPicker({ currentId, requestedId, soldOut, busy, children }: 
 
   return (
     <section id="plans" aria-labelledby="plans-heading" className={s.plans}>
-      <h2 id="plans-heading">Compare plans</h2>
-      <p>Every plan includes all features. Choose how many active customers you need.</p>
+      <h2 id="plans-heading">Current plans</h2>
+      <p>Choose your active customer limit. SmartTag access and sticker orders require separate approval.</p>
       <div className={s.layout}>
         <fieldset className={s.choices} disabled={busy}>
           <legend className="sr-only">Choose a plan</legend>
@@ -78,7 +78,7 @@ export function PlanPicker({ currentId, requestedId, soldOut, busy, children }: 
         </details>
         <details>
           <summary>How do cancellations and refunds work?<ChevronDown size={18} aria-hidden /></summary>
-          <p>The workspace owner can cancel a monthly subscription in Billing. Access continues until the paid period ends. Partially used months are generally non-refundable. <a href="mailto:shahulhmd.connect@gmail.com">Contact support</a> for help.</p>
+          <p>The workspace owner can cancel a monthly subscription in Billing. Access continues until the paid period ends. Partially used months are generally non-refundable. <a href="/support">Contact support</a> for help.</p>
         </details>
         <details>
           <summary>What does Founding Lifetime cover?<ChevronDown size={18} aria-hidden /></summary>

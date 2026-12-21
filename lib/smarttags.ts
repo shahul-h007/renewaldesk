@@ -25,6 +25,9 @@ export type Invite = {
   expires: string;
 };
 export type Desk = {
+  welcomeOpen?: boolean;
+  refills?: boolean;
+  shipping?: { courier: string | null; tracking: string | null; pay: string | null; paid: boolean } | null;
   testLabels?: Record<string, string>;
   invites: Invite[];
   manager: boolean;

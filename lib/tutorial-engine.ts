@@ -477,7 +477,7 @@ export const TUTORIAL_STEP_DEFS: TutorialStepDef[] = [
           const pastDate = new Date(Date.now() - 180 * 86400000).toISOString().split('T')[0];
           const newCust = await ctx.store.addCustomer({
             name: 'Arun Kumar (Practice)',
-            phone: '9847123456',
+            phone: '0000000000',
             serviceType: 'Routine Maintenance',
             lastServiceDate: pastDate,
             notes: 'Tutorial practice customer',

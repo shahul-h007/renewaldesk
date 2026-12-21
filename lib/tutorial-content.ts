@@ -67,7 +67,7 @@ export const TUTORIAL_LESSONS: TutorialLessonContent[] = [
         stepTitle: 'Mobile Number',
         instruction: 'Enter a 10-digit mobile number for 1-click WhatsApp reminders.',
         explanation: 'RenewalDesk creates direct WhatsApp links without saving numbers to your phone contacts.',
-        example: '9847123456',
+        example: '0000000000',
         targetSelector: '[data-tutorial="customer-phone"]',
         placement: 'bottom',
         missingExplanation: 'Type a valid 10-digit Indian phone number.',

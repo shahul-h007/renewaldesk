@@ -1,3 +1,4 @@
+import { offerFor } from './pilot-offer';
 import { SupabaseClient } from '@supabase/supabase-js';
 import {
   getPlanById,
@@ -71,7 +72,7 @@ export async function checkBusinessCustomerCapacity(
     if (!rpcErr && rpcData && rpcData.length > 0) {
       const res = rpcData[0];
       const plan = getPlanById(res.plan_id);
-      let planName = plan ? plan.name : res.plan_id;
+      let planName = plan?.name ?? offerFor(res.plan_id)?.name ?? res.plan_id;
       if (res.plan_id === 'free_trial') {
         planName = res.is_trial_expired ? 'Free Trial (Expired)' : '14-Day Free Trial';
       } else if (res.plan_id === 'not_started') {
@@ -144,7 +145,7 @@ export async function checkBusinessCustomerCapacity(
     maxCapacity = sub.max_active_customers || 25;
     planId = sub.plan_id;
     const plan = getPlanById(planId);
-    planName = plan ? plan.name : 'Paid Plan';
+    planName = plan?.name ?? offerFor(planId)?.name ?? 'Paid Plan';
     isLifetime = Boolean(sub.is_lifetime);
     trialStatus = 'converted';
     isTrialExpired = false;

@@ -216,7 +216,7 @@ export default function SettingsPage() {
                 required
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                placeholder="e.g. 9846011222"
+                placeholder="10-digit number"
                 helperText="Indian 10-digit number for customer replies."
               />
 

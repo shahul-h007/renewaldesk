@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { UpcomingPlans } from '@/components/UpcomingPlans';
 import { ArrowRight } from 'lucide-react';
 import { PublicHeader } from '@/components/PublicHeader';
 import { PlanPicker } from '@/components/PlanPicker';
@@ -25,6 +26,7 @@ export default function PricingPage() {
             {user ? 'Open billing' : 'Start free trial'} <ArrowRight size={17} />
           </Link>
         </div>
+        <UpcomingPlans />
         <PlanPicker>
           {plan => {
             const destination = `/billing?plan=${plan.id}#plans`;

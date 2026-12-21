@@ -490,6 +490,8 @@ function Workspace({ businessId }: { businessId: string }) {
     [query, setQuery] = useState(''),
     [limit, setLimit] = useState(20);
   const initialLoad = useRef(true);
+  const [destination, setDestination] = useState('');
+  const requestKey = useRef<string>('');
   const locked = useRef(false);
   const run: Run = useCallback(
     async (op, args = {}) => {
@@ -525,6 +527,10 @@ function Workspace({ businessId }: { businessId: string }) {
         }
         initialLoad.current = false;
         setDesk(data);
+        if (op === 'order') {
+          requestKey.current = '';
+          setDestination('');
+        }
         const messages: Record<string, string> = {
           withdraw: 'Invitation removed. Sticker available again.',
           attach: 'Sticker linked. Scan it to check the public page.',
@@ -568,6 +574,9 @@ function Workspace({ businessId }: { businessId: string }) {
           <RefreshCw size={16} /> Refresh
         </button>
       </div>
+      {process.env.NEXT_PUBLIC_RD_STAGE_READY === 'yes' && (
+        <p className={s.notice}>Private preview · Use sample data only. Try a sample sticker above to see the customer flow. No packs will be shipped.</p>
+      )}
       {error && (
         <p role="alert" className={s.error}>
           {error}
@@ -697,9 +706,30 @@ function Workspace({ businessId }: { businessId: string }) {
                           Pack {desk.pack.status} · {desk.pack.included ? 'Included' : '₹' + packPrice}
                         </strong>
                         <p>
-                          Reference #{desk.pack.id.slice(0, 8)}. Contact support for delivery updates.
+                          Reference #{desk.pack.id.slice(0, 8)}.{' '}
+                          {desk.shipping?.tracking && (
+                            <strong>
+                              {desk.shipping.courier} · {desk.shipping.tracking}{' '}
+                            </strong>
+                          )}
+                          {desk.shipping?.paid && 'Payment confirmed. '}
                           Confirm only after all 50 labels arrive.
                         </p>
+                        {!desk.pack.included &&
+                          !desk.shipping?.paid &&
+                          (desk.shipping?.pay &&
+                          /^https:\/\/(rzp\.io|razorpay\.com)\/[a-zA-Z0-9/_-]+$/.test(desk.shipping.pay) ? (
+                            <a
+                              className={s.main}
+                              href={desk.shipping.pay}
+                              target="_blank"
+                              rel="noreferrer noopener"
+                            >
+                              Pay ₹499 via Razorpay
+                            </a>
+                          ) : (
+                            <p>Waiting for payment details. Refresh in a few minutes or contact support.</p>
+                          ))}
                         {desk.pack.status === 'dispatched' && (
                           <button
                             className={s.main}
@@ -716,25 +746,43 @@ function Workspace({ businessId }: { businessId: string }) {
                             ? 'Included with your first annual purchase'
                             : '₹' + packPrice + ' per pack'}
                         </strong>
-                        <p>
-                          Request a pack for this shop. Our team will confirm the delivery address and any
-                          charges separately. No online charge today.
-                        </p>
-                        <button
-                          disabled={!desk.paid}
-                          className={s.main}
-                          onClick={() => void run('order', { included: desk.welcome })}
-                        >
-                          Request 50 stickers
-                        </button>
+                        {(desk.welcome ? desk.welcomeOpen : desk.refills) ? (
+                          <>
+                            <label>
+                              Business delivery address, including PIN code
+                              <input
+                                value={destination}
+                                onChange={(e) => setDestination(e.target.value)}
+                                minLength={12}
+                                maxLength={320}
+                                autoComplete="off"
+                              />
+                            </label>
+                            <p>
+                              Use your shop address only. We share it with the courier and remove it from
+                              this order when you confirm receipt.
+                            </p>
+                            <button
+                              disabled={!desk.paid || destination.trim().length < 12 || busy}
+                              className={s.main}
+                              onClick={() => {
+                                requestKey.current ||= crypto.randomUUID();
+                                void run('order', {
+                                  included: desk.welcome,
+                                  destination,
+                                  key: requestKey.current,
+                                });
+                              }}
+                            >
+                              {desk.welcome ? 'Request 50 included stickers' : 'Request 50 stickers · ₹499'}
+                            </button>
+                          </>
+                        ) : (
+                          <p>Ordering is paused for this shop.</p>
+                        )}
                       </>
                     )}
-                    <a
-                      className={s.link}
-                      href="mailto:shahulhmd.connect@gmail.com?subject=SmartTag%20delivery"
-                    >
-                      Contact support
-                    </a>
+                    <Link className={s.link} href="/support">Contact support</Link>
                   </div>
                 </div>
               </div>
@@ -802,8 +850,8 @@ function Workspace({ businessId }: { businessId: string }) {
                     {labels.slice(0, limit).map((t) => {
                       const a = t.asset && byId.get(t.asset);
                       return (
-                        <div key={t.code} className={s.split}>
-                          <div>
+                        <div key={t.code} className={s.inventoryRow}>
+                          <div className={s.inventoryDetails}>
                             <b>{t.code}</b>
                             {desk.testLabels?.[t.code] && t.state !== 'retired' && (
                               <div>
@@ -869,12 +917,19 @@ function Workspace({ businessId }: { businessId: string }) {
 }
 
 export default function SmartTags() {
-  const { business, user, supervisor, supervisorLoading, supervisorError } = useAuth();
+  const { business, user, supervisor, supervisorLoading, supervisorError, packPilot, pilotLoading } =
+    useAuth();
   return (
     <AppShell title="SmartTags" subtitle="Connect a sticker to a machine and manage service requests.">
-      {supervisorLoading ? <p role="status">Checking access…</p> :
-       supervisorError ? <button className={s.alt} onClick={()=>window.location.reload()}>Retry access check</button> :
-       supervisor?.active && supervisor.businessId===business?.id && business && user ? (
+      {supervisorLoading || pilotLoading ? (
+        <p role="status">Checking access…</p>
+      ) : supervisorError ? (
+        <button className={s.alt} onClick={() => window.location.reload()}>
+          Retry access check
+        </button>
+      ) : (packPilot || (supervisor?.active && supervisor.businessId === business?.id)) &&
+        business &&
+        user ? (
         <Suspense fallback={<p>Opening SmartTags…</p>}>
           <Workspace businessId={business.id} key={user.id + business.id} />
         </Suspense>
@@ -883,8 +938,11 @@ export default function SmartTags() {
           Open supervisor test access <ArrowRight size={16} />
         </Link>
       ) : (
-        <div className={s.panel}><p>This workspace does not have access to the private SmartTag pilot.</p>
-          <Link className={s.link} href="/dashboard">Back to dashboard</Link>
+        <div className={s.panel}>
+          <p>This workspace does not have access to the private SmartTag pilot.</p>
+          <Link className={s.link} href="/dashboard">
+            Back to dashboard
+          </Link>
         </div>
       )}
     </AppShell>
