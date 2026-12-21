@@ -229,7 +229,7 @@ export function AddCustomerModal({ isOpen, onClose, suggested }: AddCustomerModa
                 label="Mobile / WhatsApp Number"
                 required
                 type="tel"
-                placeholder="e.g. 9846011222"
+                placeholder="10-digit number"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 helperText="10-digit phone for 1-click WhatsApp reminders."

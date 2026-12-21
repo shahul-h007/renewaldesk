@@ -23,6 +23,7 @@ const tables={
   business_subscriptions:[],payment_transactions:[]
 };
 let membershipOffline=false;
+let complimentary=null;
 // A second workspace becomes available only after the fixture authorizes this session.
 let supervisor=null;
 const supervisedShop={...business,id:'supervisor-shop',name:'SmartTag test shop'};
@@ -42,6 +43,20 @@ const server=createServer((req,res)=>{
   if(pathname==='/auth/v1/token'&&req.method==='POST')return send({access_token:token,refresh_token:'test-session',expires_in:3600,token_type:'bearer',user});
   if(req.headers.authorization!=='Bearer '+token)return send({message:'Sign in required'},401);
   if(pathname==='/auth/v1/user')return send(user);
+  if(pathname==='/rest/v1/rpc/check_customer_capacity' && req.method==='POST'){
+    let body='';
+    req.on('data',chunk=>body+=chunk);
+    req.on('end',()=>{
+      const args=JSON.parse(body);
+      if(args.p_business_id!==business.id || args.p_incoming_count!==null){
+        writes.push(pathname);return send({},405);
+      }
+      return send(complimentary?[complimentary]:[]);
+    });
+    return;
+  }
+  if(pathname==='/rest/v1/rpc/rd_pack_access')return send(false);
+  if(pathname==='/rest/v1/rpc/rd_admin_access')return send(null);
   if(pathname==='/rest/v1/rpc/rd_supervisor_status' && req.method==='POST')return send(supervisor);
   if(pathname==='/rest/v1/rpc/rd_start_supervisor_test' && req.method==='POST' && supervisor){
     let text='';
@@ -117,6 +132,12 @@ async function navigate(browser,width){
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),route+' is too wide');
   };
   try{
+    if(width===390){
+      await p.goto('/t/'+testLabel);
+      await p.getByRole('heading',{name:'This is a test sticker'}).waitFor();
+      assert.equal(await p.getByRole('link',{name:'Try a sample scan'}).getAttribute('href'),'/demo/smarttags');
+      assert.equal(await p.locator('input').count(),0);
+    }
     membershipOffline=width===390;
     await p.goto('/supervisor',{waitUntil:'domcontentloaded'});
     assert.equal(new URL(p.url()).pathname,'/login');
@@ -208,7 +229,13 @@ async function navigate(browser,width){
     await open('Add customer','Add New Customer');
     await p.locator('.rd-actions a[href="/import"]').click();
     await p.waitForURL(app+'/import');
-    await button('Try with 5 sample Kochi AC clients').click();
+    await button('Download blank CSV template').waitFor();
+    const previewRows=['Customer Name,Mobile,Appliance Model,Last Service,Next Due Date,Fee',
+      ...Array.from({length:5},(_,i)=>`Test customer ${i+1},900000000${i},Test AC,2026-09-01,2027-03-01,600`),
+    ];
+    await p.locator('input[type="file"]').setInputFiles({
+      name:'offline-fixture.csv',mimeType:'text/csv',buffer:Buffer.from(previewRows.join('\n')),
+    });
     await p.getByText('Match Columns to RenewalDesk').waitFor();
     await button('Review Records (5)').click();
     await button('Review Records (5)').waitFor({state:'hidden'});
@@ -233,10 +260,45 @@ async function navigate(browser,width){
         await plans.getByRole('radio',{name:/Founding Lifetime/}).check();
         await plans.getByRole('heading',{name:'Founding Lifetime'}).waitFor();
         assert.match(await plans.locator('[aria-live]').innerText(),/₹599 one time/);
+        const soon=p.getByRole('region',{name:'Coming soon'});
+        assert.match(await soon.innerText(),/₹149/);
+        assert.match(await soon.innerText(),/₹299/);
+        assert.equal(await soon.locator('button,a,input').count(),0);
         assert.equal(await p.locator('a[href="/pricing"]').count(),0);
         assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
       }
       if(route==='import')await p.locator('input[type=file]').waitFor({state:'attached'});
+    }
+    if(width===390){
+      for(const [id,period,name,remaining] of [
+        ['business_v2_annual','annual','Business annual',999],
+        ['business_v2_monthly','monthly','Business monthly',999],
+        ['business_v2_annual','annual','Business annual',0],
+      ]){
+        const end=remaining?'2032-12-18T00:00:00Z':'2020-01-01T00:00:00Z';
+        tables.business_subscriptions=[{business_id:business.id,plan_id:id,status:'active',trial_status:'converted',
+          billing_type:period+'_subscription',max_active_customers:1000,current_period_end:end}];
+        const res=await p.request.get(app+'/api/billing/usage?businessId='+business.id);
+        assert.ok(res.ok());
+        const {usage}=await res.json();
+        assert.equal(usage.planName,name);
+        assert.equal(usage.isTrial,false);
+        assert.equal(usage.status,remaining?'active':'expired');
+        assert.equal(usage.remainingCapacity,remaining);
+      }
+      tables.business_subscriptions=[];
+      complimentary={plan_id:'complimentary_250',max_capacity:250,trial_expires_at:'2032-01-01T00:00:00Z'};
+      const grantUsage=await p.request.get(app+'/api/billing/usage?businessId='+business.id);
+      assert.ok(grantUsage.ok());
+      const grant=await grantUsage.json();
+      assert.equal(grant.subscription,null);
+      assert.equal(grant.usage.planId,'complimentary_250');
+      assert.equal(grant.usage.remainingCapacity,249);
+      assert.equal(grant.usage.currentPeriodEnd,complimentary.trial_expires_at);
+      assert.equal(grant.usage.isTrial,false);
+      assert.equal(grant.trial.canStartTrial,false);
+      complimentary=null;
+      console.log('Verified complimentary, monthly and annual Business usage, including expiry.');
     }
     for(const route of ['services','templates','import','billing'])await menu(route,true);
     assert.equal(await p.locator('a[href="/smarttags"]').count(),0);
@@ -271,6 +333,7 @@ async function navigate(browser,width){
     await p.getByText(/Next check · 3 Jul/).waitFor();
     await button('Close private view').click();
     await button('Request service').click();
+    assert.equal(await p.locator('input[name="phone"]').count(),0);
     await p.getByRole('combobox',{name:'What do you need?'}).selectOption('Water leak');
     await p.getByRole('checkbox').check();
     await button('Send sample request').click();
@@ -309,6 +372,10 @@ async function navigate(browser,width){
       await button('Create test workspace').click();
       await p.waitForURL(app+'/smarttags');
       await button('Show QR for RD-ABCD0001').waitFor();
+      const serial=await p.getByText('RD-ABCD0001',{exact:true}).filter({visible:true}).first().boundingBox();
+      const invite=await button('Invite customer').first().boundingBox();
+      assert.ok(serial && invite && invite.y >= serial.y + serial.height + 4, 'Leave room below each sticker code');
+      assert.equal(await p.locator('a[href*="invalidvalid"]').count(),0);
       await p.getByRole('combobox',{name:'Appliance',exact:true}).selectOption('asset-test');
       await p.getByLabel('Unused sticker code or QR link').fill('bad-code');
       assert.ok(await button('Review assignment').isDisabled());

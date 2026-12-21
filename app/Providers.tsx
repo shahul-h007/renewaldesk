@@ -11,7 +11,7 @@ import { Analytics } from '@vercel/analytics/next';
 export default function Providers({ children }: { children: React.ReactNode }) {
   // Public sticker visits must not load shop sessions, tutorials or third-party analytics.
   const path = usePathname();
-  if (path.startsWith('/t/')) return <>{children}</>;
+  if (path.startsWith('/t/') || path === '/admin' || path.startsWith('/admin/')) return <>{children}</>;
   return (
     <>
       <AuthProvider>
@@ -24,8 +24,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
           </ToastProvider>
         </RenewalDeskProvider>
       </AuthProvider>
-      <SpeedInsights />
-      <Analytics />
+      {path !== '/support' && <><SpeedInsights /><Analytics /></>}
     </>
   );
 }

@@ -2,6 +2,11 @@ import { createClient, SupabaseClient } from '@supabase/supabase-js';
 
 let _serviceRoleOverride: SupabaseClient | null = null;
 
+// Expose only availability to server-rendered routes. Never pass credentials to the UI.
+export function hasServerDatabaseAccess(): boolean {
+  return Boolean(_serviceRoleOverride || (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY));
+}
+
 /**
  * Allows test suites to inject an in-memory or mocked service role client.
  */

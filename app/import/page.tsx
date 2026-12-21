@@ -40,12 +40,7 @@ import {
   Copy,
 } from 'lucide-react';
 
-const SAMPLE_CSV = `Customer Name,Mobile,Appliance Model,Last Service,Next Due Date,Fee,Address,Locality,City,PIN Code,Landmark
-Suresh Menon,9846055441,Daikin 1.5T Inverter,2026-04-05,2026-10-05,1200,Flat 2A SkyCity,Palarivattom,Kochi,682025,Near Metro Pillar 500
-Vipin Das,9745123490,LG Dual Inverter,2026-03-20,2026-09-20,1500,Door 12/90,Vyttila,Kochi,682019,Near Mobility Hub
-Latha Nair,9847098112,Samsung WindFree 2T,2026-04-12,2026-10-12,1800,Villa 8 InfoPark,Kakkanad,Kochi,682030,Opposite Rajagiri
-Robin Mathew,9946011998,Voltas 1 Ton Window,2026-04-01,2026-10-01,900,Station Road,Aluva,Kochi,683101,Near Railway Station
-Deepa Thomas,9846111222,Panasonic Smart AC,2026-04-08,2026-10-08,1200,BayView Apt 401,Edappally,Kochi,682024,Near Lulu Mall`;
+const SAMPLE_CSV = `Customer Name,Mobile,Appliance Model,Last Service,Next Due Date,Fee,Address,Locality,City,PIN Code,Landmark`;
 
 type WizardStep = 1 | 2 | 3 | 4;
 
@@ -149,14 +144,6 @@ export default function ImportPage() {
     setStep(2);
   };
 
-  const handleUseSample = () => {
-    setIsSampleImport(true);
-    setSampleRemoved(false);
-    setFileName('sample_kochi_ac_customers.csv');
-    setFileSize('1.8 KB');
-    processCSVContent(SAMPLE_CSV, 'sample_kochi_ac_customers.csv');
-  };
-
   const handleDownloadSample = () => {
     const blob = new Blob([SAMPLE_CSV], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -247,18 +234,7 @@ export default function ImportPage() {
   };
 
   const handleRemoveSampleData = () => {
-    // Find all customers created from sample import (matching the 5 sample phone numbers or names)
-    const samplePhones = new Set(['9846055441', '9745123490', '9847098112', '9946011998', '9846111222']);
-    const sampleCusts = customers.filter(
-      (c) =>
-        samplePhones.has(normalizePhoneNumber(c.phone)) ||
-        c.address?.includes('[Sample Data]') ||
-        c.name === 'Suresh Menon' ||
-        c.name === 'Vipin Das' ||
-        c.name === 'Latha Nair' ||
-        c.name === 'Robin Mathew' ||
-        c.name === 'Deepa Thomas'
-    );
+    const sampleCusts = customers.filter(c => c.address?.includes('[Sample Data]'));
 
     sampleCusts.forEach((c) => {
       if (hardDeleteCustomer) {
@@ -412,17 +388,10 @@ export default function ImportPage() {
                   className="text-gray-600 hover:text-gray-900 font-medium inline-flex items-center gap-1.5 py-1.5 px-3 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 min-h-[36px]"
                 >
                   <Download className="w-3.5 h-3.5 text-gray-500" />
-                  <span>Download Sample CSV template</span>
+                  <span>Download blank CSV template</span>
                 </button>
 
-                <button
-                  type="button"
-                  onClick={handleUseSample}
-                  className="font-semibold text-blue-600 hover:text-blue-700 inline-flex items-center gap-1.5 py-1.5 px-3 rounded-lg bg-blue-50 hover:bg-blue-100 min-h-[36px]"
-                >
-                  <FileSpreadsheet className="w-3.5 h-3.5 text-blue-600" />
-                  <span>Try with 5 sample Kochi AC clients</span>
-                </button>
+
               </div>
             </CardContent>
           </Card>

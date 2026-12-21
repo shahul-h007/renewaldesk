@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { ArrowDown, CheckCircle2, ScanLine, ShieldCheck, Users } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
+import { UpcomingPlans } from '@/components/UpcomingPlans';
+import { offerFor } from '@/lib/billing/pilot-offer';
 import { PlanPicker } from '@/components/PlanPicker';
 import { Modal } from '@/components/ui/Modal';
 import { useToast } from '@/components/ui/Toast';
@@ -36,13 +38,17 @@ function CurrentPlan({ data, busy, startTrial, cancel }: {
 }) {
   const { trial, usage, role, subscription } = data;
   const plan = getPlanById(usage.planId);
+  const pilot = offerFor(usage.planId);
   const isOwner = role === 'owner';
   const monthly = plan?.interval === 'monthly';
   const slot = subscription?.lifetime_slot_number;
   const percentage = Math.min(100, Math.round(usage.activeCount / Math.max(1, usage.maxCapacity) * 100));
-  const status = plan ? (usage.cancelAtPeriodEnd ? 'Ending' : 'Active') : trial.countdownLabel;
+  const status = pilot ? (usage.status === 'active' ? 'Active' : 'Ended') : plan ? (usage.cancelAtPeriodEnd ? 'Ending' : 'Active') : trial.countdownLabel;
 
   function description() {
+    if (pilot) return usage.currentPeriodEnd
+      ? 'Access ends ' + dateLabel(usage.currentPeriodEnd) + (usage.planId.startsWith('complimentary_') ? ' · No automatic charge' : '')
+      : 'Contact support to confirm your access period.';
     if (plan?.isLifetime) return `₹${formatINR(plan.priceINR)} once · No recurring fees${slot ? ' · Seat #' + slot : ''}`;
     if (plan) {
       const end = usage.currentPeriodEnd && dateLabel(usage.currentPeriodEnd);
@@ -50,7 +56,7 @@ function CurrentPlan({ data, busy, startTrial, cancel }: {
         : end ? `Renews on ${end}` : 'Renews monthly';
       return `₹${formatINR(plan.priceINR)}/month · ${renewal}`;
     }
-    if (trial.isNotStarted) return `Try all features with ${FREE_TRIAL_MAX_CUSTOMERS} active customers. No card required.`;
+    if (trial.isNotStarted) return `Try service reminders with ${FREE_TRIAL_MAX_CUSTOMERS} active customers. No card required.`;
     if (trial.isExpired) return 'Your records are safe. Choose a plan to add or import customers again.';
     return `Ends ${trial.expiresAt ? dateLabel(trial.expiresAt) : 'soon'} · No automatic charge`;
   }
@@ -60,7 +66,7 @@ function CurrentPlan({ data, busy, startTrial, cancel }: {
       <div>
         <div className="text-xs font-bold text-slate-600">Current plan</div>
         <div className="flex flex-wrap items-center gap-2.5 my-1.5">
-          <h2 className="font-bold text-2xl">{plan?.name || `${FREE_TRIAL_DURATION_DAYS}-day free trial`}</h2>
+          <h2 className="font-bold text-2xl">{pilot?.name || plan?.name || `${FREE_TRIAL_DURATION_DAYS}-day free trial`}</h2>
           <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${trial.isExpired || usage.cancelAtPeriodEnd
             ? 'bg-orange-50 text-orange-800' : trial.isNotStarted ? 'bg-slate-100 text-slate-600' : 'bg-emerald-50 text-emerald-800'}`}>
             {status}
@@ -73,7 +79,7 @@ function CurrentPlan({ data, busy, startTrial, cancel }: {
           </button>
         )}
       </div>
-      {trial.isNotStarted ? (
+      {!pilot && trial.isNotStarted ? (
         <div className="lg:text-right">
           {isOwner ? (
             <button className="rd-cta" disabled={busy} onClick={startTrial}>
@@ -223,7 +229,7 @@ function BillingWorkspace({ businessId }: { businessId?: string }) {
               <p className="mb-3">{current.isLifetime
                 ? 'Contact support before replacing your lifetime access with a monthly plan.'
                 : 'Contact support to switch plans without starting a second subscription.'}</p>
-              <a className="rd-cta" href={`mailto:shahulhmd.connect@gmail.com?subject=RenewalDesk%20plan%20change%20to%20${encodeURIComponent(plan.name)}`}>Request plan change</a>
+              <Link className="rd-cta" href="/support">Request plan change</Link>
             </div>;
           }
           if (!data.paymentsConfigured) return <p>Online payments are currently unavailable.</p>;
@@ -233,6 +239,7 @@ function BillingWorkspace({ businessId }: { businessId?: string }) {
           }} />;
         }}
       </PlanPicker>
+      <UpcomingPlans />
 
       <Modal isOpen={confirmCancel} onClose={() => setConfirmCancel(false)} title="Cancel monthly subscription?"
         footer={<div className="flex flex-wrap justify-end gap-2">

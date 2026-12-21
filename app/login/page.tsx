@@ -231,7 +231,7 @@ function LoginForm() {
                   <input
                     type="email"
                     required
-                    placeholder="owner@youracservice.com"
+                    placeholder="shop@example.invalid"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className="w-full pl-9 pr-3 py-2 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-slate-900 transition-all placeholder:text-slate-400"

@@ -6,7 +6,7 @@ import s from './Tags.module.css';
 
 type Props = { shop: PublicShop } & (
   | { token: string; onSample?: never }
-  | { token?: never; onSample: (data: Submission) => void }
+  | { token?: never; onSample: (data: Pick<Submission, 'issue' | 'time'>) => void }
 );
 
 function History({ token }: { token?: string }) {
@@ -118,15 +118,21 @@ export function ServiceCard({ shop, token, onSample }: Props) {
     setBusy(true);
     setError('');
     try {
+      if (onSample) {
+        const issue = issues.find((value) => value === data.issue);
+        const time = times.find((value) => value === data.time);
+        if (!issue || !time || data.consent !== 'on') {
+          setError('Choose an issue and time, then confirm the practice request.');
+          return;
+        }
+        onSample({ issue, time });
+        setRef('SAMPLE24');
+        return;
+      }
       key.current ||= crypto.randomUUID();
       const fields = requestFields({ ...data, consent: data.consent === 'on', key: key.current });
       if (!fields) {
         setError('Enter a valid Indian mobile number and allow the shop to call you.');
-        return;
-      }
-      if (onSample) {
-        onSample(fields);
-        setRef('SAMPLE24');
         return;
       }
       const res = await fetch('/api/tags/request', {
@@ -197,19 +203,21 @@ export function ServiceCard({ shop, token, onSample }: Props) {
                 ))}
               </select>
             </label>
-            <label>
-              Callback number
-              <input
-                type="tel"
-                maxLength={20}
-                required
-                name="phone"
-                autoComplete={onSample ? 'off' : 'tel'}
-                defaultValue={onSample ? '9000000000' : ''}
-                placeholder="10-digit mobile number"
-                readOnly={!!onSample}
-              />
-            </label>
+            {onSample ? (
+              <small>Practice request · No phone number needed</small>
+            ) : (
+              <label>
+                Callback number
+                <input
+                  type="tel"
+                  maxLength={20}
+                  required
+                  name="phone"
+                  autoComplete="tel"
+                  placeholder="10-digit mobile number"
+                />
+              </label>
+            )}
             <label>
               Best time for a call
               <select name="time">

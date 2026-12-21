@@ -13,7 +13,7 @@ export async function GET(request: Request) {
   }
 
   if (code) {
-    const supabase = createServerSupabaseClient();
+    const supabase = await createServerSupabaseClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
       // Check if user has an associated business
@@ -32,7 +32,7 @@ export async function GET(request: Request) {
           return NextResponse.redirect(new URL('/login?error=workspace_lookup_failed', request.url));
         }
 
-        if (!membership && safeNext !== '/supervisor') {
+        if (!membership && safeNext !== '/supervisor' && safeNext !== '/admin') {
           return NextResponse.redirect(new URL('/onboarding', request.url));
         }
       }

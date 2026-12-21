@@ -31,6 +31,9 @@ interface SupervisorStatus {
 }
 
 interface AuthContextType {
+  opsOwner:boolean;
+  packPilot:boolean;
+  pilotLoading:boolean;
   supervisor: SupervisorStatus | null;
   supervisorLoading: boolean;
   supervisorError: boolean;
@@ -63,6 +66,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const configured = isSupabaseConfigured();
   const [grant, setGrant] = useState<{ user: string; status: SupervisorStatus | null; error: boolean }>();
   const userId = user?.id;
+  const [toolAccess, setToolAccess] = useState<{key:string;owner:boolean;pilot:boolean}>();
+  const businessId=business?.id;
+  const toolKey=userId + '/' + businessId;
+  useEffect(()=>{
+    if(!configured || !userId) return;
+    let current=true;
+    const client=createClient();
+    const signal=AbortSignal.timeout(12000);
+    void Promise.all([
+      client.rpc('rd_admin_access').abortSignal(signal),
+      businessId ? client.rpc('rd_pack_access',{b:businessId}).abortSignal(signal) : null
+    ]).then(([owner,pilot])=>{
+      if(current) setToolAccess({key:toolKey,owner:!!owner.data?.state,pilot:pilot?.data===true});
+    }).catch(()=>{if(current) setToolAccess({key:toolKey,owner:false,pilot:false});});
+    return ()=>{current=false};
+  },[configured,userId,businessId,toolKey]);
   const supervisor = grant?.user === userId ? grant?.status ?? null : null;
   useEffect(() => {
     if (!configured || !userId) {
@@ -300,6 +319,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         user,
         profile,
         supervisor,
+        opsOwner: toolAccess?.key===toolKey && toolAccess.owner,
+        packPilot: toolAccess?.key===toolKey && toolAccess.pilot,
+        pilotLoading: !!userId && !!businessId && toolAccess?.key!==toolKey,
         supervisorLoading: Boolean(userId && grant?.user !== userId),
         supervisorError: Boolean(grant?.user === userId && grant?.error),
         business,

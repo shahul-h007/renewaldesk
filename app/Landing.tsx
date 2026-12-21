@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import Link from 'next/link';
+import { UpcomingPlans } from '@/components/UpcomingPlans';
 import { useAuth } from '@/lib/auth-context';
 import Image from 'next/image';
 import { ArrowRight, Check, ChevronDown, Menu, X, Play, Rotate3D, RotateCcw, CalendarDays, MessageCircle, CircleCheck, Calculator } from 'lucide-react';
@@ -202,7 +203,8 @@ function Pricing() {
       <h3>{plan.name}</h3>
       <div><strong>₹{formatINR(plan.priceINR)}</strong> / month</div>
       <p>Up to {formatINR(plan.maxActiveCustomers)} active customers</p>
-      <Link className={s.primary} href="/pricing">Compare all plans</Link>
+      <Link className={s.primary} href="/pricing">Compare current plans</Link>
+      <Link className={s.demo} href="/demo/smarttags">Try a sample SmartTag <ArrowRight size={17}/></Link>
       <small>Founding Lifetime · ₹{formatINR(PLANS.founding_lifetime.priceINR)} once, subject to availability.</small>
     </div>
   </section>;
@@ -236,6 +238,7 @@ export default function Landing() {
       <Estimate />
       <div className={s.wrap}>
         <Pricing/>
+        <UpcomingPlans />
         <section className={s.faq}>
           <h2>Questions</h2>
           <div>

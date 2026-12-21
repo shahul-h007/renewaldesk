@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, Users, BarChart2, Settings, Wrench, MessagesSquare, CreditCard, Upload, ScanLine, ShieldCheck, LogOut, LogIn } from 'lucide-react';
+import { LayoutDashboard, Users, BarChart2, Settings, Wrench, MessagesSquare, CreditCard, Upload, ScanLine, ShieldCheck, Headphones, LockKeyhole, LogOut, LogIn } from 'lucide-react';
 import { useRenewalDesk } from '@/lib/store';
 import { useAuth } from '@/lib/auth-context';
 
@@ -18,10 +18,12 @@ export const tools = [
 export function DeskLinks({secondary=false, close}:{secondary?:boolean;close?:()=>void}) {
   const path = usePathname().replace(/\/$/, '') || '/';
   const {services} = useRenewalDesk();
-  const {supervisor, business} = useAuth();
-  const showTags=supervisor?.active && supervisor.businessId===business?.id;
+  const {supervisor, business, opsOwner, packPilot} = useAuth();
+  const showTags=packPilot || (supervisor?.active && supervisor.businessId===business?.id);
   const due = services.filter(s=>s.followUpStatus !== 'COMPLETED' && ['DUE_TODAY','OVERDUE'].includes(s.urgency)).length;
   return <>
+    {secondary && opsOwner && <a href="/admin" onClick={close}><LockKeyhole size={20}/><span>Admin</span></a>}
+    {secondary && business && business.role!=='staff' && <Link href="/support" onClick={close} aria-current={path==='/support'?'page':undefined}><Headphones size={20}/><span>Help & support</span></Link>}
     {secondary && supervisor && <Link href="/supervisor" onClick={close} aria-current={path==='/supervisor'?'page':undefined}>
       <ShieldCheck size={20}/><span>Supervisor</span></Link>}
     {(secondary ? tools.filter(([,href])=>href!=='/smarttags'||showTags) : primary).map(([label,href,Icon]) =>

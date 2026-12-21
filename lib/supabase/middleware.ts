@@ -1,4 +1,4 @@
-import { createServerClient, type CookieOptions } from '@supabase/ssr';
+import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { getSupabaseUrl, getSupabaseAnonKey, isSupabaseConfigured } from './config';
 
@@ -17,7 +17,13 @@ export async function updateSession(request: NextRequest) {
 
   const pathname = request.nextUrl.pathname;
 
-  if (pathname.startsWith('/t/') || pathname === '/api/tags/request' || pathname === '/api/tags/history' || pathname === '/api/tags/register') return response;
+  if (
+    pathname.startsWith('/t/') ||
+    pathname === '/api/tags/request' ||
+    pathname === '/api/tags/history' ||
+    pathname === '/api/tags/register'
+  )
+    return response;
 
   // This GET handler refreshes its own session and checks membership before
   // reading workspace data. Avoid a second Auth round trip for the same request.
@@ -26,6 +32,8 @@ export async function updateSession(request: NextRequest) {
   // Protected operational routes requiring authentication
   const isProtectedPath = [
     '/dashboard',
+    '/admin',
+    '/support',
     '/customers',
     '/services',
     '/smarttags',
@@ -40,7 +48,7 @@ export async function updateSession(request: NextRequest) {
 
   // Auth pages (login, signup, forgot-password)
   const isAuthPath = ['/login', '/signup', '/forgot-password'].some(
-    (path) => pathname === path || pathname.startsWith(`${path}/`)
+    (path) => pathname === path || pathname.startsWith(`${path}/`),
   );
 
   // If Supabase is not configured, fail-closed for protected operational paths
@@ -49,40 +57,25 @@ export async function updateSession(request: NextRequest) {
       const redirectUrl = request.nextUrl.clone();
       redirectUrl.pathname = '/login';
       redirectUrl.searchParams.set('setup', 'required');
-      return NextResponse.redirect(redirectUrl);
+      const redirected = NextResponse.redirect(redirectUrl);
+      for (const cookie of response.cookies.getAll()) redirected.cookies.set(cookie);
+      return redirected;
     }
     return response;
   }
 
-  const supabase = createServerClient(
-    getSupabaseUrl(),
-    getSupabaseAnonKey(),
-    {
-      cookies: {
-        get(name: string) {
-          return request.cookies.get(name)?.value;
-        },
-        set(name: string, value: string, options: CookieOptions) {
-          request.cookies.set({ name, value, ...options });
-          response = NextResponse.next({
-            request: {
-              headers: request.headers,
-            },
-          });
-          response.cookies.set({ name, value, ...options });
-        },
-        remove(name: string, options: CookieOptions) {
-          request.cookies.set({ name, value: '', ...options });
-          response = NextResponse.next({
-            request: {
-              headers: request.headers,
-            },
-          });
-          response.cookies.set({ name, value: '', ...options });
-        },
+  const supabase = createServerClient(getSupabaseUrl(), getSupabaseAnonKey(), {
+    cookies: {
+      getAll: () => request.cookies.getAll(),
+      setAll(values) {
+        for (const { name, value } of values) request.cookies.set(name, value);
+        const previous = response.cookies.getAll();
+        response = NextResponse.next({ request: { headers: request.headers } });
+        for (const cookie of previous) response.cookies.set(cookie);
+        for (const { name, value, options } of values) response.cookies.set(name, value, options);
       },
-    }
-  );
+    },
+  });
 
   const {
     data: { user },
@@ -96,7 +89,9 @@ export async function updateSession(request: NextRequest) {
     destination.searchParams.delete('_rsc');
     redirectUrl.search = '';
     redirectUrl.searchParams.set('redirectTo', pathname + destination.search);
-    return NextResponse.redirect(redirectUrl);
+    const redirected = NextResponse.redirect(redirectUrl);
+    for (const cookie of response.cookies.getAll()) redirected.cookies.set(cookie);
+    return redirected;
   }
 
   // Redirect authenticated user trying to access login/signup pages
@@ -104,7 +99,9 @@ export async function updateSession(request: NextRequest) {
     const rawRedirect = request.nextUrl.searchParams.get('redirectTo');
     const safeTarget = getSafeInternalRedirect(rawRedirect);
     const redirectUrl = new URL(safeTarget, request.url);
-    return NextResponse.redirect(redirectUrl);
+    const redirected = NextResponse.redirect(redirectUrl);
+    for (const cookie of response.cookies.getAll()) redirected.cookies.set(cookie);
+    return redirected;
   }
 
   return response;

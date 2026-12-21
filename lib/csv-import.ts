@@ -84,7 +84,6 @@ export function sanitizeCsvCell(cell: string): string {
 
 /**
  * Normalizes phone numbers to digits only, taking the last 10 digits.
- * e.g., '+91 98460 55441' -> '9846055441', '09846055441' -> '9846055441'
  */
 export function normalizePhoneNumber(phone: string): string {
   if (!phone) return '';

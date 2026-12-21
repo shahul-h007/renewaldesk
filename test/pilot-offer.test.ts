@@ -1,0 +1,14 @@
+import { strict as assert } from 'node:assert';
+import { compareYear, offerFor } from '../lib/billing/pilot-offer';
+import { getPlanById } from '../lib/billing/plans';
+assert.equal(offerFor('business_v2_annual')?.name, 'Business annual');
+assert.equal(offerFor('business_v2_monthly')?.name, 'Business monthly');
+assert.equal(offerFor('starter'), null);
+assert.equal(offerFor('constructor'), null);
+assert.equal(getPlanById('business_v2_annual'), undefined);
+assert.equal(getPlanById('founding_lifetime')?.priceINR, 599);
+assert.deepEqual(compareYear(0, true), { monthly: 3588, extra: 0, annual: 2990, difference: 598 });
+assert.deepEqual(compareYear(1, true), { monthly: 4087, extra: 0, annual: 2990, difference: 1097 });
+assert.deepEqual(compareYear(2, false), { monthly: 4586, extra: 2, annual: 3988, difference: 598 });
+for (const n of [NaN, Infinity, -1, 0.3, 21]) assert.throws(() => compareYear(n, true));
+console.log('Annual, renewal, no packs, first pack, plan separation and invalid input passed.');
