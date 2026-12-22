@@ -12,11 +12,13 @@ async function main() {
   const out = process.env.RD_RESULTS || '.next/ops-qa';
   mkdirSync(out, { recursive: true });
   const db = await fixture(true);
-  for (const file of ['access-review', 'manual-grants']) {
+  for (const file of ['access-review', 'manual-grants', 'admin-deletions']) {
     await db.db.exec(readFileSync('supabase/staging/' + file + '.sql', 'utf8'));
   }
+  const sample = randomUUID();
   await db.db.exec(
-    `insert into public.business_members(business_id,user_id,role) values ('${db.c}','${db.shopper}','owner')`,
+    `insert into public.customers(id,business_id,name,phone) values ('${sample}','${db.c}','Test Customer','9898922444');
+     insert into public.business_members(business_id,user_id,role) values ('${db.c}','${db.shopper}','owner')`,
   );
   const { owner, shopper, other, a, b, actor, shop, tags, manage, scalar } = db;
   await db.db.exec(
@@ -257,7 +259,23 @@ async function main() {
       await page.locator('input[name=confirm]').fill(db.c.slice(0, 8));
       await button('Confirm revocation').click();
       await text('Revoked · Access correction');
-      await button('All businesses').click();
+      const deleteCustomer = button('Delete customer #' + sample.slice(0, 8).toUpperCase());
+      await deleteCustomer.click();
+      await text('Delete customer?');
+      await button('Cancel').click();
+      for (const [kind, target] of [['customer', sample], ['business', db.c]]) {
+        await (kind === 'customer' ? deleteCustomer : button('Delete business')).click();
+        await text('Delete ' + kind + '?');
+        await fit();
+        const submit = button('Permanently delete ' + kind);
+        await page.locator('select[name=reason]').selectOption('Test data');
+        await page.locator('input[name=confirm]').fill('DELETE');
+        assert.equal(await submit.isDisabled(), true);
+        await page.locator('input[name=confirm]').fill('DELETE ' + target.slice(0, 8).toUpperCase());
+        await shot('Review-' + kind);
+        await submit.click();
+        await text(kind === 'customer' ? 'Customer deleted.' : 'Business deleted.');
+      }
       await text('Aqua Care Kochi');
       await page.getByText('Aqua Care Kochi').first().click();
       await text('Customer records');

@@ -711,3 +711,26 @@
     color: #111;
   }
 }
+
+.ops .panel.deletion,
+.ops button.danger {
+  border-color: #edc3be;
+}
+.ops button.danger,
+.ops .deletion h2 {
+  color: #a3231b;
+}
+.ops button.danger:not(:disabled):hover {
+  background: #fff1ef;
+}
+.ops button.danger.solid {
+  color: white;
+  background: #aa271e;
+  border-color: #aa271e;
+}
+.ops button.danger.solid:disabled {
+  cursor: not-allowed;
+}
+.ops button.danger.solid:not(:disabled):hover {
+  background: #861f18;
+}

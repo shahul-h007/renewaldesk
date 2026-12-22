@@ -20,6 +20,16 @@ Only businesses without a plan or on a free trial, including expired trials, qua
 
 For isolated staging, review `supabase/staging/manual-grants.sql` after `access-review.sql`. It wraps the existing console and capacity RPCs, stores decisions privately, and checks new active records in grant workspaces. Apply once after earlier schema patches. Deploy the matching app only after database verification. No grant controls appear on an older database. Rehearse with `node --import tsx test/manual-grants.test.ts` and the local preview launcher.
 
+## Permanent deletion
+
+Open Businesses and select a shop directly. Use Delete next to a masked customer, or Delete business below the records. Check the name, short ID and counts. Cancel if the target is uncertain. The owner must choose a reason and type the displayed phrase within three minutes. Only the most recent review in that session can be confirmed. Reviews and successful deletions are logged. There is no undo button.
+
+- Removing a customer deletes linked assets, service history, schedules, reminders, activities and requests. Linked SmartTags are retired. Other customers and the shop's subscription stay.
+- Removing a business deletes its workspace, including archived customers, membership links, support conversations, grants, sticker packs and trial data. Sign-in accounts and the owner audit log remain.
+- Close any open SmartTag requests first. Supervisor workspaces, active billing, payment history, checkout links and unfinished or payment-linked sticker orders prevent workspace deletion. Keep payment records intact. The hourly limits per owner are three businesses and twenty customers deleted individually.
+
+Apply `supabase/staging/admin-deletions.sql` once after `manual-grants.sql` with the workspace constraints validated. It installs the review table and authenticated operations without deleting existing records. Rehearse with `node --import tsx test/admin-deletions.test.ts` and the local browser checks. Use only disposable test workspaces. To disable these actions, replace the body of the public console function with delegation to `rd_ops.console_before_deletion(op,args)` and deploy the previous UI. Keep the private schema inaccessible to client roles.
+
 ## Reproduce locally
 
 Use Node 24, Git, Chromium and Poppler in the isolated preview checkout. The browser launcher expects ports 3013, 3014, 3568 and 54489 to be free. It copies the tracked application and test files into a temporary directory, builds against loopback fixtures, checks both pages of the test print sheet, then removes the copy. It leaves the deployment settings and hosted data alone. Set `RD_BROWSER` to your Chromium executable.

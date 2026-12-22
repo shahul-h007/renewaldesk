@@ -22,6 +22,7 @@ import {
   UsersRound,
   X,
 } from 'lucide-react';
+import { DeletionReview, type Deletion } from './DeletionReview';
 import { QRCodeSVG } from 'qrcode.react';
 import { createClient } from '@/lib/supabase/client';
 import { checkAdminResponse } from '@/lib/admin-response';
@@ -100,6 +101,7 @@ type Audit = {
 type Thread = { state: string; messages: { id: number; sender: string; body: string; created: string }[] };
 type Label = { code: string; token: string };
 type Popup =
+  | Deletion
   | { kind: 'order'; item: Order; address: string }
   | { kind: 'print'; item: Order; labels: Label[] }
   | { kind: 'ticket'; thread: Thread; item: Ticket }
@@ -614,10 +616,38 @@ export default function Console({ lock }: { lock: () => void }) {
   const order = popup?.kind === 'order' ? popup.item : null;
   const orderIds = { id: order?.id, shop: order?.shop };
   const thread = popup?.kind === 'ticket' ? popup : null;
+  function reviewDeletion(scope: Deletion['scope'], target: string) {
+    if (!shop || shop.id !== details?.id || ticket) return;
+    const shopId = shop.id;
+    void act('review_deletion', { kind: scope, shop: shopId, target }, (result) =>
+      setPopup({ kind: 'deletion', scope, shopId, target, result }),
+    );
+  }
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const fields = Object.fromEntries(new FormData(e.currentTarget));
-    if (order) void act('dispatch', { ...orderIds, ...fields });
+    if (popup?.kind === 'deletion') {
+      const { scope, target, shopId, result } = popup;
+      if (!result.review || result.blocked || shop?.id !== shopId || details?.id !== shopId) return;
+      void act(
+        'confirm_deletion',
+        { ...fields, kind: scope, shop: shopId, target, review: result.review },
+        (r) => {
+          if (!r.ok || r.deleted !== target || r.kind !== scope) {
+            setPopup({ ...popup, result: { ...result, review: null, blocked: r.blocked } });
+            return;
+          }
+          setPopup(undefined);
+          setData(undefined);
+          setText('');
+          setNotice(scope === 'business' ? 'Business deleted.' : 'Customer deleted.');
+          setView(scope === 'business'
+            ? { section: 'shops', q: '', page: 0 }
+            : { section: 'details', shop, q: '', page: 0 });
+          window.scrollTo(0, 0);
+        },
+      );
+    } else if (order) void act('dispatch', { ...orderIds, ...fields });
     else if (popup?.kind === 'access' && access && shop && shop.id === details.id)
       void act('complimentary', {
         ...fields,
@@ -659,6 +689,16 @@ export default function Console({ lock }: { lock: () => void }) {
               </small>
             </span>
             <Badge value={r.archived ? 'Archived' : 'active'} />
+            {!ticket && (
+              <button
+                className="danger"
+                aria-label={'Delete customer ' + code(r.id)}
+                disabled={busy}
+                onClick={() => reviewDeletion('customer', r.id)}
+              >
+                Delete
+              </button>
+            )}
             {ticket && (
               <button
                 onClick={() => {
@@ -1054,6 +1094,17 @@ export default function Console({ lock }: { lock: () => void }) {
             )}
           </section>
         )}
+        {data && section === 'details' && !ticket && (
+          <section className="panel deletion">
+            <h2>Delete business</h2>
+            <p>Review the entire workspace and its customer records before permanently removing it.</p>
+            <div className="actions">
+              <button className="danger" disabled={busy} onClick={() => reviewDeletion('business', details.id)}>
+                Delete business
+              </button>
+            </div>
+          </section>
+        )}
         <footer>
           <ShieldCheck size={14} /> Private · Activity logged · Times in India
         </footer>
@@ -1061,6 +1112,9 @@ export default function Console({ lock }: { lock: () => void }) {
       {popup && (
         <Overlay close={close} printing={popup.kind === 'print'}>
           {error && <p role="alert">{error}</p>}
+          {popup.kind === 'deletion' && (
+            <DeletionReview request={popup} busy={busy} close={close} submit={submit} />
+          )}
           {order && popup.kind === 'order' && (
             <>
               <h2>
