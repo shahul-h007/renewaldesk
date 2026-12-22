@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 export default async function TagPage({ params }: { params: Promise<{ token: string }> }) {
   if (!hasServerDatabaseAccess() && process.env.NEXT_PUBLIC_SUPABASE_URL === 'http://127.0.0.1:54489') {
     return (
-      <main className="mx-auto max-w-md p-6 sm:py-16">
+      <main className="rd-access">
         <h1 className="text-2xl font-bold">This is a test sticker</h1>
         <p className="my-4">Private preview scans are paused. Try the sample to see the customer page without sharing any details.</p>
         <Link href="/demo/smarttags" className="font-bold text-blue-700 underline">Try a sample scan</Link>
@@ -32,7 +32,7 @@ export default async function TagPage({ params }: { params: Promise<{ token: str
     offline = true;
   }
   return (
-    <main className="px-4 py-10 sm:py-16 min-h-screen bg-gradient-to-b from-blue-50 to-white">
+    <main className="rd-tag-visit px-4 py-10 sm:py-16 min-h-screen">
       {shop?.setup ? (
         <Registration shop={shop.shop} code={shop.code} token={token} />
       ) : shop ? (

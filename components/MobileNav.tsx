@@ -2,18 +2,19 @@
 import { useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import { Menu, X, GraduationCap } from 'lucide-react';
-import { DeskAccount, DeskLinks, tools } from './DeskNav';
+import { DeskAccount, DeskLinks, useDeskDestinations } from './DeskNav';
 import { useTutorial } from './TutorialContext';
 
 export function MobileNav() {
   const ref = useRef<HTMLDialogElement>(null);
   const path = usePathname().replace(/\/$/, '') || '/';
+  const {manage} = useDeskDestinations();
   const guide = useTutorial();
   const close = () => ref.current?.close();
   return <>
     <nav className="rd-dock" aria-label="Mobile navigation">
       <DeskLinks/>
-      <button onClick={()=>ref.current?.showModal()} aria-haspopup="dialog" aria-current={tools.some(([,href])=>href===path)?'true':undefined}>
+      <button onClick={()=>ref.current?.showModal()} aria-haspopup="dialog" aria-current={manage.some(([,href])=>href===path)?'true':undefined}>
         <Menu size={20}/>More
       </button>
     </nav>

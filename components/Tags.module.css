@@ -434,3 +434,11 @@
 @media (max-width: 375px) {
   .inventoryRow > .back { margin: 0; }
 }
+
+.scene {
+  background: var(--rd-orbits), linear-gradient(145deg, #c9deff, #d1f4f4);
+  border: 1px solid #c0d7f3;
+}
+.workspace .panel, .workspace .tabs, .demoCard {
+  box-shadow: var(--rd-shadow);
+}

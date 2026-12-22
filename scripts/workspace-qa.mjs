@@ -166,6 +166,25 @@ async function navigate(browser,width){
       console.log('Verified membership failure and retry');
     }
     await button('Test Customer').waitFor();
+    if(process.env.RD_QA_CAPTURE)await p.screenshot({path:process.env.RD_QA_CAPTURE+'/dashboard-'+width+'.png'});
+    const finder=p.getByRole('dialog',{name:'Find a page'});
+    if(mobile)await button('Find a page').tap();
+    else await p.keyboard.press('Control+k');
+    await finder.locator('a[href="/customers"]').waitFor();
+    assert.equal(await finder.locator('a[href="/admin"],a[href="/supervisor"],a[href="/smarttags"]').count(),0);
+    await finder.getByRole('textbox').fill('nothing matches this');
+    await finder.getByRole('status').waitFor();
+    await finder.getByRole('textbox').fill('repeat intervals');
+    await p.keyboard.press('ArrowDown');
+    assert.equal(await finder.locator('a:focus').getAttribute('href'),'/services');
+    await p.keyboard.press('Enter');
+    await p.waitForURL(app+'/services');
+    await button('Find a page').click();
+    await finder.locator('a[href="/dashboard"]').waitFor();
+    await p.keyboard.press('Escape');
+    await finder.waitFor({state:'hidden'});
+    await menu('dashboard');
+    await button('Test Customer').waitFor();
     const dlg=p.getByRole('dialog');
     const close=async()=>{
       await dlg.getByRole('button',{name:'Close dialog',exact:true}).click();
@@ -176,6 +195,12 @@ async function navigate(browser,width){
       await dlg.getByText(heading,{exact:true}).first().waitFor();
       await close();
     };
+    const queueSearch=p.getByLabel('Search queue');
+    await queueSearch.fill('+91 98471 23456');
+    await button('Test Customer').waitFor();
+    await queueSearch.fill('  Filter service ');
+    await button('Test Customer').waitFor();
+    await queueSearch.clear();
     await open('Add customer','Add New Customer');
     // Inspect the user-initiated handoff without launching any messaging app.
     await button('WhatsApp').click();
@@ -222,6 +247,13 @@ async function navigate(browser,width){
     await button('All Time').click();
     assert.match(await p.locator('main').innerText(),/1,550/);
     await menu('customers');
+    const directory=p.getByLabel('Search customers',{exact:true});
+    await directory.fill('No match');
+    await button('Clear search').click();
+    assert.equal(await directory.inputValue(),'');
+    await directory.fill('+91 98471 23456');
+    await p.getByText('Test Customer',{exact:true}).filter({visible:true}).first().waitFor();
+    await directory.clear();
     if(width<1280)await button('WhatsApp').click();
     else await p.getByTitle('WhatsApp Customer',{exact:true}).click();
     await checkHandoff('/customers','Hi Test Customer, your service is due.');

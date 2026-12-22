@@ -3,7 +3,7 @@
   display: grid;
   place-items: center;
   padding: 32px;
-  background: #f5f7fb;
+  background: var(--rd-harbour), var(--rd-orbits), var(--rd-wash);
   letter-spacing: -0.014em;
 }
 .sheet {
@@ -26,7 +26,7 @@
   align-items: flex-start;
   min-width: 0;
   padding: 34px clamp(26px, 3vw, 42px) 40px;
-  background: linear-gradient(159deg, #eff6ff 5%, #deebff 65%, #d5e5ff);
+  background: url('/desk/rings.svg') center 35% / 135% auto no-repeat, linear-gradient(159deg, #eef7ff 5%, #d2e5ff 70%, #daf6fa);
 }
 .art {
   width: 113%;

@@ -21,7 +21,7 @@ export default function ForgotPasswordPage() {
     setSuccessMsg(null);
 
     if (!configured) {
-      setErrorMsg('Supabase is not configured yet. Configure NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to enable password resets.');
+      setErrorMsg('Password reset is unavailable right now. Please try again later.');
       return;
     }
 
@@ -53,23 +53,23 @@ export default function ForgotPasswordPage() {
         <div className="mb-3">
           <BrandLogo variant="mark" size="xl" href="/" priority />
         </div>
-        <h2 className="text-xl font-bold text-gray-900">Reset your password</h2>
-        <p className="mt-1 text-xs text-gray-500">
-          Enter your registered email address to receive password reset instructions
+        <h1 className="text-xl font-bold text-gray-900">Reset your password</h1>
+        <p className="mt-3 text-base text-gray-600">
+          Enter your account email and we’ll send you a reset link.
         </p>
       </div>
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
         <div className="bg-white py-8 px-6 shadow-sm border border-gray-200 rounded-2xl sm:px-10">
           {errorMsg && (
-            <div className="mb-5 p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 flex items-start gap-2.5">
+            <div role="alert" className="mb-5 p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 flex items-start gap-2.5">
               <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
               <span className="leading-snug">{errorMsg}</span>
             </div>
           )}
 
           {successMsg && (
-            <div className="mb-5 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 flex items-start gap-2.5">
+            <div role="status" className="mb-5 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 flex items-start gap-2.5">
               <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
               <span className="leading-snug">{successMsg}</span>
             </div>
@@ -77,15 +77,15 @@ export default function ForgotPasswordPage() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">Your Registered Email</label>
+              <label htmlFor="recovery-email" className="block text-xs font-semibold text-gray-700 mb-1">Email address</label>
               <div className="relative">
                 <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-400">
                   <Mail className="w-4 h-4" />
                 </span>
                 <input
-                  type="email"
+                  id="recovery-email" autoComplete="email" type="email"
                   required
-                  placeholder="shop@example.invalid"
+                  placeholder="you@example.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="w-full pl-9 pr-3 py-2 text-xs border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
@@ -102,7 +102,7 @@ export default function ForgotPasswordPage() {
                 <span>Sending reset link...</span>
               ) : (
                 <>
-                  <span>Send Password Reset Email</span>
+                  <span>Send reset link</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </>
               )}

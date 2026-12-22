@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import React, { useState, useMemo } from 'react';
 import { useRenewalDesk } from '@/lib/store';
 import { useAuth } from '@/lib/auth-context';
@@ -116,7 +117,7 @@ export default function ResultsPage() {
         {/* Hero Revenue & Pipeline Cards */}
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
           {/* Revenue from completed visits */}
-          <div className="xl:col-span-2 bg-[#173ec1] text-white rounded-3xl p-6 sm:p-8 shadow-xs relative overflow-hidden flex flex-col justify-between">
+          <div className="rd-revenue xl:col-span-2 bg-[#173ec1] text-white rounded-3xl p-6 sm:p-8 shadow-xs relative overflow-hidden flex flex-col justify-between">
             <div className="relative z-10 space-y-3">
               <span className="text-xs font-bold uppercase tracking-wider text-blue-100 flex items-center gap-1.5">
                 <Sparkles className="w-4 h-4" />
@@ -389,8 +390,9 @@ export default function ResultsPage() {
                     No services marked completed in {analytics.bounds.label.toLowerCase()}.
                   </p>
                   <p className="text-[11px] text-gray-400 max-w-sm mx-auto">
-                    Mark services completed in the Today queue to recover revenue and log repeat jobs here.
+                    When you mark a visit complete, its fee appears here.
                   </p>
+                  <Link href="/dashboard" className="rd-quiet">Review follow-ups →</Link>
                 </div>
               )}
             </div>

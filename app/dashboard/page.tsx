@@ -1,4 +1,5 @@
 'use client';
+import { customerSearch } from '@/lib/customer-search';
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
@@ -73,11 +74,9 @@ export default function DashboardPage() {
   // Completed visits are immutable history. The schedule now represents a different visit.
   const {completedRecordsInPeriod: completedServices,confirmedRevenue: recoveredRevenue} =
     calculateResultsAnalytics({customers, services, serviceHistory, period:'ALL_TIME'});
-  const query = searchQuery.trim().toLowerCase();
+  const matches = customerSearch(searchQuery);
   const history = completedServices.filter(record=>{
-    const c = byCustomer.get(record.customerId);
-    return !query || [c?.name,c?.phone,c?.locality,c?.address,c?.city,record.serviceName]
-      .some(value=>value?.toLowerCase().includes(query));
+    return matches(byCustomer.get(record.customerId), record.serviceName);
   }).sort((a,b)=>b.serviceDate.localeCompare(a.serviceDate));
   const potentialRecoverableRevenue = [...overdueServices, ...todayServices, ...weekServices].reduce(
     (sum, s) => sum + (s.serviceAmount || 0), 0
@@ -94,20 +93,8 @@ export default function DashboardPage() {
 
   // Search filter
   if (searchQuery.trim()) {
-    const q = searchQuery.toLowerCase();
-    filtered = filtered.filter(s => {
-      const c = customers.find(cust => cust.id === s.customerId);
-      const a = assets.find(ast => ast.id === s.assetId);
-      return (
-        c?.name.toLowerCase().includes(q) ||
-        c?.phone.includes(q) ||
-        c?.locality?.toLowerCase().includes(q) ||
-        c?.city?.toLowerCase().includes(q) ||
-        c?.address?.toLowerCase().includes(q) ||
-        c?.landmark?.toLowerCase().includes(q) ||
-        a?.name.toLowerCase().includes(q)
-      );
-    });
+    const byAsset = new Map(assets.map(a => [a.id, a.name]));
+    filtered = filtered.filter(s => matches(byCustomer.get(s.customerId), byAsset.get(s.assetId), s.serviceName));
   }
 
   // Sort: Overdue first, then Due Today, then chronological
@@ -169,7 +156,7 @@ export default function DashboardPage() {
                   <b>{business.currency}{formatINR(Number(record.feeCharged))}</b>
                 </div>;
               })}
-              {!history.length && <p className="p-6">{query?'No matching visits.':'No completed visits yet.'}</p>}
+              {!history.length && <p className="p-6">{searchQuery.trim()?'No matching visits.':'No completed visits yet.'}</p>}
             </> : filtered.length > 0 ? (
               filtered.map((service) => {
                 const customer = customers.find(c => c.id === service.customerId);

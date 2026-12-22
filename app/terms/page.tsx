@@ -67,7 +67,17 @@ export default function TermsOfServicePage() {
       {/* Main Content */}
       <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12 leading-relaxed text-slate-700 text-sm">
         {/* Section 1: What RenewalDesk Does */}
-        <section className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-4">
+        <nav className="rd-topics" aria-label="Jump to a topic">
+          <a href="#overview">Overview</a>
+          <a href="#accounts">Accounts</a>
+          <a href="#messaging">Messaging</a>
+          <a href="#responsibilities">Responsibilities</a>
+          <a href="#availability">Availability</a>
+          <a href="#billing">Billing</a>
+          <a href="#suspension">Suspension</a>
+          <a href="#contact">Contact</a>
+        </nav>
+        <section id="overview" className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-4">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
               <FileText className="w-4 h-4" />
@@ -94,7 +104,7 @@ export default function TermsOfServicePage() {
         </section>
 
         {/* Section 2: Account Security & Business Access */}
-        <section className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-4">
+        <section id="accounts" className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-4">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
               <Users className="w-4 h-4" />
@@ -117,7 +127,7 @@ export default function TermsOfServicePage() {
         </section>
 
         {/* Section 3: Acceptable Use & Customer Messaging Compliance */}
-        <section className="bg-white rounded-2xl border-2 border-amber-500/30 p-6 sm:p-8 shadow-sm space-y-4">
+        <section id="messaging" className="bg-white rounded-2xl border-2 border-amber-500/30 p-6 sm:p-8 shadow-sm space-y-4">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-lg bg-amber-500 text-white flex items-center justify-center shrink-0">
               <AlertTriangle className="w-4 h-4" />
@@ -156,7 +166,7 @@ export default function TermsOfServicePage() {
         </section>
 
         {/* Section 4: Data Accuracy & Customer Follow-Up Responsibilities */}
-        <section className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-4">
+        <section id="responsibilities" className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-4">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
               <Clock className="w-4 h-4" />
@@ -184,7 +194,7 @@ export default function TermsOfServicePage() {
         </section>
 
         {/* Section 5: Service Availability, Disclaimers & Limitations */}
-        <section className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-4">
+        <section id="availability" className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-4">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
               <AlertCircle className="w-4 h-4" />
@@ -234,7 +244,7 @@ export default function TermsOfServicePage() {
         </section>
 
         {/* Section 6: Pricing, Free Trials & Cancellation */}
-        <section className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-4">
+        <section id="billing" className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-4">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
               <DollarSign className="w-4 h-4" />
@@ -262,7 +272,7 @@ export default function TermsOfServicePage() {
         </section>
 
         {/* Section 7: Termination & Account Closure */}
-        <section className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-4">
+        <section id="suspension" className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-4">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
               <ShieldCheck className="w-4 h-4" />
@@ -278,7 +288,7 @@ export default function TermsOfServicePage() {
         </section>
 
         {/* Section 8: Governing Law & Contact */}
-        <section className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-4">
+        <section id="contact" className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-4">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
               <Mail className="w-4 h-4" />
