@@ -1,0 +1,203 @@
+.headerIcon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: #e7efff;
+  color: #2054df;
+}
+.form,
+.schedule,
+.extra {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  letter-spacing: -0.014em;
+}
+.form {
+  gap: 20px;
+}
+.pair,
+.service {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.service {
+  grid-template-columns: minmax(0, 1fr) 164px;
+}
+.schedule {
+  border-top: 1px solid #e5eaf1;
+  padding-top: 19px;
+}
+.form h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: #132441;
+}
+.form h3 svg {
+  color: #2456ed;
+}
+.form input[name='nextDue'] {
+  color: #1746c9;
+  font-weight: 700;
+  background: #f4f8ff;
+}
+.hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 15px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #52647a;
+  margin-top: -7px;
+}
+.hint button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  color: #1f4ed9;
+  min-height: 34px;
+}
+.details > button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 10px;
+  min-height: 48px;
+  padding: 12px 15px;
+  background: #f4f7fa;
+  border-radius: 11px;
+  text-align: left;
+  color: #293d5b;
+  font-weight: 700;
+  font-size: 14px;
+}
+.details > button:hover {
+  background: #eef2f9;
+}
+.details > button small {
+  margin-left: auto;
+  font-weight: 400;
+  font-size: 13px;
+  color: #56657a;
+}
+.details > button svg,
+.duplicate svg {
+  flex: none;
+}
+.details > button[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.extra h3 {
+  margin-top: 20px;
+}
+.duplicate,
+.invalid {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: #99311d;
+  font-size: 14px;
+  margin-top: -9px;
+  overflow-wrap: anywhere;
+}
+.duplicate {
+  background: #fff8e6;
+  border-radius: 10px;
+  padding: 12px;
+  color: #874712;
+}
+.form input:read-only[type='number'] {
+  background: #f4f7fa;
+  color: #465977;
+}
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.actions button {
+  padding: 0 20px;
+  min-height: 45px;
+  background: #fff;
+  border: 1px solid #d6dfeb;
+  color: #36455b;
+  border-radius: 11px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.actions button[type='submit'] {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  align-items: center;
+  background: #2456ed;
+  color: white;
+  border: 0;
+}
+.actions button[type='submit']:hover:not(:disabled) {
+  background: #1645d7;
+}
+.actions button:disabled {
+  opacity: 0.57;
+  cursor: not-allowed;
+}
+@media (max-width: 639px) {
+  .actions {
+    padding-bottom: 12px;
+  }
+}
+@media (min-width: 380px) and (max-width: 580px) {
+  .schedule .pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+@media (max-width: 580px) {
+  .pair,
+  .service {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 13px;
+  }
+  .form {
+    gap: 16px;
+  }
+  .schedule {
+    gap: 13px;
+    padding-top: 16px;
+  }
+  .actions button {
+    padding: 0 14px;
+  }
+  .actions button[type='submit'] {
+    flex: 1;
+  }
+  .details > button {
+    padding: 11px;
+    gap: 6px;
+  }
+  .details > button small {
+    display: none;
+  }
+  .details > button svg {
+    margin-left: auto;
+  }
+}
+@media (max-width: 355px) {
+  .actions button {
+    font-size: 14px;
+    padding: 0 9px;
+  }
+  .headerIcon {
+    width: 28px;
+    height: 30px;
+  }
+}

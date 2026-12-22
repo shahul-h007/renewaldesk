@@ -23,6 +23,7 @@ const tables={
   business_subscriptions:[],payment_transactions:[]
 };
 let membershipOffline=false;
+let newBusiness=false;
 let complimentary=null;
 // A second workspace becomes available only after the fixture authorizes this session.
 let supervisor=null;
@@ -87,6 +88,7 @@ const server=createServer((req,res)=>{
   if(!['GET','HEAD'].includes(req.method)){writes.push(pathname);return send({},405)}
   const table=pathname.split('/').pop();
   if(table==='business_members' && membershipOffline)return send({message:'Test membership unavailable'},403);
+  if(newBusiness && table==='business_members')return send([]);
   let rows=tables[table];
   if(supervisor?.active){
     const inTest=searchParams.get('business_id')==='eq.'+supervisedShop.id;
@@ -226,7 +228,68 @@ async function navigate(browser,width){
     await button('View / Edit Details').click();
     await dlg.getByRole('button',{name:'Edit',exact:true}).waitFor();
     await close();
-    await open('Add customer','Add New Customer');
+    await button('Add customer').click();
+    await dlg.getByText('Add New Customer',{exact:true}).waitFor();
+    const save=dlg.getByRole('button',{name:'Save customer'});
+    const customer=dlg.locator('input[name=customerName]');
+    const phone=dlg.locator('input[name=phone]');
+    const due=dlg.locator('input[name=nextDue]');
+    const last=dlg.locator('input[name=lastService]');
+    await customer.fill('Sample Customer');
+    await phone.fill('123');
+    await phone.blur();
+    await dlg.getByRole('alert').waitFor();
+    assert.ok(await save.isDisabled());
+    await phone.fill('+91 98471 23456');
+    await dlg.getByText(/already uses this number/).waitFor();
+    await phone.fill('9000000000');
+    await last.fill('2026-01-31');
+    assert.equal(await due.inputValue(),'2026-07-31');
+    await dlg.locator('select[name=interval]').selectOption({label:'3 months'});
+    assert.equal(await due.inputValue(),'2026-04-30');
+    await due.fill('2026-05-02');
+    await button('Use calculated date').click();
+    assert.equal(await due.inputValue(),'2026-04-30');
+    assert.ok(await save.isEnabled());
+    await p.evaluate(()=>document.fonts.ready);
+    if(process.env.RD_QA_CAPTURE)await p.screenshot({path:process.env.RD_QA_CAPTURE+'/customer-'+width+'.png'});
+    const more=dlg.getByRole('button',{name:/Address, equipment/});
+    await more.click();
+    await dlg.getByLabel('Landmark').fill('Test landmark');
+    const fee=dlg.getByLabel(/Standard fee/);
+    await fee.scrollIntoViewIfNeeded();
+    assert.equal(await fee.isEditable(),false);
+    assert.equal(await save.evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight),true);
+    assert.ok(await dlg.locator('form').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+    await more.click();
+    await more.click();
+    assert.equal(await dlg.getByLabel('Landmark').inputValue(),'Test landmark');
+    if(width===390){
+      // Intercept only this synthetic save, including the capacity check. No database is changed.
+      const created={};
+      const match=origin+'/rest/v1/**';
+      const capture=async route=>{
+        const req=route.request();
+        if(req.method()!=='POST')return route.fallback();
+        const table=new URL(req.url()).pathname.split('/').pop();
+        if(table==='check_customer_capacity')return route.fulfill({json:[{allowed:true,plan_id:'free_trial'}]});
+        if(!['customers','assets','service_schedules','reminders','activities'].includes(table))return route.fallback();
+        created[table]=req.postDataJSON();
+        return route.fulfill({json:{...created[table],id:'new-'+table}});
+      };
+      await p.route(match,capture);
+      await save.click();
+      await dlg.waitFor({state:'hidden'});
+      await p.unroute(match,capture);
+      assert.equal(created.customers.landmark,'Test landmark');
+      assert.equal(created.service_schedules.interval_value,3);
+      assert.equal(created.service_schedules.next_due_date,'2026-04-30');
+      assert.equal(created.reminders.due_date,'2026-04-30');
+    }else await close();
+    await button('Add customer').click();
+    assert.equal(await customer.inputValue(),'');
+    await close();
+    console.log('Passed customer form, phone, interval, due date override, optional fields and footer',width);
     await p.locator('.rd-actions a[href="/import"]').click();
     await p.waitForURL(app+'/import');
     await button('Download blank CSV template').waitFor();
@@ -414,6 +477,42 @@ async function navigate(browser,width){
       supervisor=null;
       console.log('Passed supervisor activation, private QR, disabled payments and shop switch',width);
     }
+    newBusiness=true;
+    await p.goto('/onboarding');
+    await p.getByRole('heading',{name:'Set up your business'}).waitFor();
+    const trial=p.getByRole('checkbox',{name:/14-day free trial/});
+    assert.ok(await trial.isChecked());
+    await p.getByLabel('Business name').fill('Kochi Aqua Care');
+    await p.getByLabel('Business type').selectOption({label:'RO Water Purifier Service'});
+    if(width<=830)await p.getByText('Preview suggested services').click();
+    await p.getByText('Periodic Filter Replacement',{exact:true}).filter({visible:true}).waitFor();
+    await p.evaluate(()=>document.fonts.ready);
+    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    if(process.env.RD_QA_CAPTURE)await p.screenshot({path:process.env.RD_QA_CAPTURE+'/setup-'+width+'.png',fullPage:true});
+    await trial.uncheck();
+    assert.equal(await trial.isChecked(),false);
+    assert.ok(await button('Create workspace').isEnabled());
+    if(width===390||width===1440){
+      const startsTrial=width===1440;
+      if(startsTrial)await trial.check();
+      let trialCalls=0,submitted;
+      await p.route(origin+'/rest/v1/rpc/create_business_and_owner',route=>{
+        submitted=route.request().postDataJSON();
+        newBusiness=false;
+        return route.fulfill({json:{id:business.id}});
+      });
+      await p.route(app+'/api/billing/trial/start',route=>{
+        trialCalls++;
+        return route.fulfill({json:{success:true}});
+      });
+      await button('Create workspace').click();
+      await p.waitForURL(app+'/dashboard');
+      assert.equal(submitted.p_name,'Kochi Aqua Care');
+      assert.equal(submitted.p_business_type,'RO Water Purifier Service');
+      assert.equal(trialCalls,startsTrial?1:0);
+    }
+    newBusiness=false;
+    console.log('Passed onboarding presets, trial choice and viewport',width);
     assert.deepEqual(errors,[]);
   }catch(e){console.log(p.url(),(await p.locator('body').innerText()).slice(0,350));throw e}
   finally{await p.close()}
