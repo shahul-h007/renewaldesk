@@ -19,12 +19,9 @@ alter table rd_ops.deletion_reviews enable row level security;
 alter table rd_ops.deletion_reviews force row level security;
 revoke all on rd_ops.deletion_reviews from public,anon,authenticated,service_role;
 
--- Keep the original authenticated operations and their permissions private.
-alter function public.rd_console(text,jsonb) rename to console_before_deletion;
-alter function public.console_before_deletion(text,jsonb) set schema rd_ops;
-revoke all on function rd_ops.console_before_deletion(text,jsonb) from public,anon,authenticated,service_role;
-
-create function public.rd_console(op text,args jsonb default '{}') returns jsonb
+-- Preserve the existing console and its permissions. Only the narrowly scoped
+-- invoker below is exposed through PostgREST.
+create function rd_ops.admin_deletion(op text,args jsonb) returns jsonb
 language plpgsql security definer set search_path='' as $$
 declare
   who uuid:=auth.uid(); sid uuid; biz uuid; item uuid; scope text; whole boolean;
@@ -33,9 +30,9 @@ declare
   pending rd_ops.deletion_reviews;
 begin
   if op is null or op not in ('review_deletion','confirm_deletion') then
-    return rd_ops.console_before_deletion(op,args);
+    raise exception 'Invalid operation';
   end if;
-  if public.rd_admin_access()->>'state' is distinct from 'ready' then
+  if who is null or public.rd_admin_access()->>'state' is distinct from 'ready' then
     raise exception 'Owner verification required' using errcode='42501';
   end if;
   if args is null or jsonb_typeof(args)<>'object' or octet_length(args::text)>1000 then
@@ -75,11 +72,12 @@ begin
     then raise exception 'Business unavailable'; end if;
   if whole then
     target_label:=shop_name;
+    perform 1 from public.business_members where business_id=biz for update;
     perform 1 from public.business_subscriptions where business_id=biz for update;
     perform 1 from public.tag_packs where business_id=biz for update;
     perform 1 from rd_ops.shipments where shop=biz for update;
     if exists(select from public.business_subscriptions where business_id=biz and
-      (is_lifetime or status in ('active','past_due') or razorpay_subscription_id is not null
+      (is_lifetime or is_supervisor_test or lifetime_slot_number is not null or razorpay_customer_id is not null or status in ('active','past_due') or razorpay_subscription_id is not null
        or razorpay_payment_id is not null or razorpay_order_id is not null))
       or exists(select from public.business_checkouts where business_id=biz)
       or exists(select from public.payment_transactions where business_id=biz)
@@ -119,6 +117,8 @@ begin
     'members',(select count(*) from public.business_members where whole and business_id=biz),
     'tickets',(select count(*) from rd_ops.tickets where whole and shop=biz)
   ),jsonb_build_object('business',row_version,'customer',customer_version,
+    'membership_versions',(select md5(string_agg(user_id::text||':'||xmin::text,',' order by user_id))
+      from public.business_members where whole and business_id=biz),
     'versions',md5(string_agg(id::text||':'||xmin::text,',' order by id)))
   into impact,snapshot from public.customers where business_id=biz and (whole or id=item);
   snapshot:=snapshot||impact;
@@ -134,6 +134,9 @@ begin
   if blocked is not null then return jsonb_build_object('blocked',blocked); end if;
   if pending.snapshot is distinct from snapshot or pending.expires<=clock_timestamp()
     then return jsonb_build_object('blocked','The records changed or the review expired. Close this window and review again.'); end if;
+  if public.rd_admin_access()->>'state' is distinct from 'ready' then
+    raise exception 'Owner verification required' using errcode='42501';
+  end if;
   delete from rd_ops.deletion_reviews where review=pending.review;
   if whole then
     delete from rd_ops.outbox where sent is null and (ref in (select id from rd_ops.tickets where shop=biz)
@@ -156,7 +159,15 @@ begin
   insert into rd_ops.audit(actor,shop,record_id,operation,reason) values(who,biz,item,operation_name,why);
   return jsonb_build_object('ok',true,'deleted',item,'kind',scope);
 end $$;
-revoke all on function public.rd_console(text,jsonb) from public,anon,authenticated,service_role;
-grant execute on function public.rd_console(text,jsonb) to authenticated;
+revoke all on function rd_ops.admin_deletion(text,jsonb) from public,anon,authenticated,service_role;
+grant execute on function rd_ops.admin_deletion(text,jsonb) to authenticated;
+
+-- SQL-standard body resolves the private function at definition time, without
+-- giving client roles USAGE on the operations schema or access to its tables.
+create function public.rd_admin_deletion(op text,args jsonb) returns jsonb
+language sql security invoker set search_path=''
+return rd_ops.admin_deletion(op,args);
+revoke all on function public.rd_admin_deletion(text,jsonb) from public,anon,authenticated,service_role;
+grant execute on function public.rd_admin_deletion(text,jsonb) to authenticated;
 notify pgrst,'reload schema';
 commit;

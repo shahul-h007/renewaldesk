@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import './workspace.css';
+import './system.css';
 import Providers from './Providers';
 
 export const viewport: Viewport = {

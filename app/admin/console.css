@@ -712,6 +712,23 @@
   }
 }
 
+@media screen {
+  .ops.console, .ops.gate {
+    font-family: DeskSans, Arial, sans-serif;
+    background: radial-gradient(ellipse 58% 380px at 90% 0,#d1f3ef,transparent),linear-gradient(#e9f1fc,#f4f7fb 460px);
+  }
+  .ops.console aside {
+    background: radial-gradient(ellipse at bottom left,#155262,transparent 64%),var(--rd-night);
+  }
+  .ops.console .panel, .ops.console .tile, .ops.gate .panel {
+    border-radius: 18px;
+    box-shadow: var(--rd-shadow);
+  }
+  .ops.console .tile {background:linear-gradient(145deg,white 60%,#f2fbfc)}
+  .ops.console header h1 {letter-spacing:-.045em}
+  .ops.gate .panel {border-top:4px solid #088273}
+}
+
 .ops .panel.deletion,
 .ops button.danger {
   border-color: #edc3be;

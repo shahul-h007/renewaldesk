@@ -5,14 +5,41 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { createClient } from '@/lib/supabase/client';
 import { BrandLogo } from '@/components/BrandLogo';
-import { RotateCw, Building2, Phone, MapPin, Wrench, ArrowRight, AlertCircle, CheckCircle2 } from 'lucide-react';
-import { BUSINESS_TYPE_OPTIONS, getPresetsForCategory, getInitialTemplatesForCategory } from '@/lib/catalog-presets';
+import {
+  RotateCw,
+  Building2,
+  Phone,
+  MapPin,
+  Wrench,
+  ArrowRight,
+  AlertCircle,
+  CalendarClock,
+  ChevronDown,
+} from 'lucide-react';
+import {
+  BUSINESS_TYPE_OPTIONS,
+  getPresetsForCategory,
+  getInitialTemplatesForCategory,
+  getCategoryMetadata,
+} from '@/lib/catalog-presets';
+
+import { formatIntervalDisplay } from '@/lib/due-date-engine';
+import { Choice, Field } from '@/components/WorkspaceFields';
+import { Shopfront } from './Shopfront';
+import s from './Setup.module.css';
 
 const BUSINESS_TYPES = BUSINESS_TYPE_OPTIONS;
 
 export default function OnboardingPage() {
   const router = useRouter();
-  const { user, isConfigured, isLoading: isAuthLoading, business: existingBiz, refreshBusinessContext, authError } = useAuth();
+  const {
+    user,
+    isConfigured,
+    isLoading: isAuthLoading,
+    business: existingBiz,
+    refreshBusinessContext,
+    authError,
+  } = useAuth();
 
   const [businessName, setBusinessName] = useState('');
   const [businessType, setBusinessType] = useState<string>(BUSINESS_TYPES[0]);
@@ -44,7 +71,9 @@ export default function OnboardingPage() {
     setErrorMsg(null);
 
     if (authError) {
-      setErrorMsg('RenewalDesk could not confirm your current business membership. Retry the workspace lookup before creating a new business to avoid duplicates.');
+      setErrorMsg(
+        'RenewalDesk could not confirm your current business membership. Retry the workspace lookup before creating a new business to avoid duplicates.',
+      );
       return;
     }
 
@@ -116,7 +145,10 @@ export default function OnboardingPage() {
         };
         localStorage.setItem('rd_business', JSON.stringify(demoBiz));
         localStorage.setItem('rd_catalog', JSON.stringify(getPresetsForCategory(businessType)));
-        localStorage.setItem('rd_templates', JSON.stringify(getInitialTemplatesForCategory(businessType)));
+        localStorage.setItem(
+          'rd_templates',
+          JSON.stringify(getInitialTemplatesForCategory(businessType)),
+        );
         router.push('/dashboard');
       }
     } catch (err: any) {
@@ -140,178 +172,132 @@ export default function OnboardingPage() {
     );
   }
 
-  return (
-    <div className="rd-entry min-h-screen flex flex-col justify-center py-12 sm:px-6 lg:px-8 animate-fade-in">
-      <div className="sm:mx-auto sm:w-full sm:max-w-lg text-center">
-        <div className="mb-3">
-          <BrandLogo variant="mark" size="xl" href="/" priority />
-        </div>
-        <h2 className="text-xl font-bold text-gray-900">Welcome to RenewalDesk!</h2>
-        <p className="mt-1 text-xs text-gray-500 max-w-sm mx-auto">
-          Choose your business type to start with the right services and reminders.
-        </p>
-      </div>
+  const services = getCategoryMetadata(businessType).services;
+  const examples = (
+    <ul className={s.services}>
+      {services.slice(0, 3).map((item) => (
+        <li key={item.name}>
+          <span>{item.name}</span>
+          <strong>{formatIntervalDisplay(item.intervalValue, item.intervalUnit)}</strong>
+        </li>
+      ))}
+    </ul>
+  );
 
-      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-lg">
-        <div className="bg-white py-6 px-4 shadow-sm border border-gray-200 rounded-2xl sm:py-8 sm:px-10">
+  return (
+    <main className={s.page}>
+      <div className={s.sheet}>
+        <aside className={s.preview}>
+          <BrandLogo size="lg" href="/" priority />
+          <div className={s.art}>
+            <Shopfront name={businessName} />
+          </div>
+          <section className={s.sample}>
+            <h2>
+              <CalendarClock size={20} aria-hidden="true" />
+              Suggested services
+            </h2>
+            {examples}
+            <p>You can edit these services and how often they repeat.</p>
+          </section>
+        </aside>
+        <section className={s.setup}>
+          <header>
+            <h1>Set up your business</h1>
+            <p>Choose your business type to get matching services and WhatsApp reminders.</p>
+          </header>
           {authError && (
-            <div role="alert" className="mb-5 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-2">
-              <div className="flex items-start gap-2">
-                <AlertCircle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
-                <span className="leading-snug">We could not verify your existing business workspace: {authError}. Please retry the lookup before creating another business.</span>
-              </div>
+            <div role="alert" className={s.error}>
+              <p>We couldn’t check for an existing business. Try again before creating a new one.</p>
               <button
                 type="button"
-                onClick={() => { void refreshBusinessContext(); }}
-                className="ml-6 inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-white px-3 py-2 font-semibold text-amber-900 hover:bg-amber-100"
+                onClick={() => {
+                  void refreshBusinessContext();
+                }}
               >
-                <RotateCw className="w-3.5 h-3.5" />
-                Retry workspace lookup
+                <RotateCw size={15} /> Retry workspace lookup
               </button>
             </div>
           )}
-
-          {errorMsg && (
-            <div role="alert" className="mb-5 p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 flex items-start gap-2.5">
-              <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
-              <span className="leading-snug">{errorMsg}</span>
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-4 text-xs">
-            {/* Business Name */}
+          <form onSubmit={handleSubmit}>
+            <Field
+              label="Business name"
+              icon={<Building2 size={17} />}
+              name="businessName"
+              autoComplete="organization"
+              required
+              placeholder="e.g. Kochi Chill AC Care"
+              value={businessName}
+              onChange={(e) => setBusinessName(e.target.value)}
+            />
             <div>
-              <label className="block font-semibold text-gray-700 uppercase tracking-wider mb-1">
-                Business / Agency Name *
-              </label>
-              <div className="relative">
-                <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-400">
-                  <Building2 className="w-4 h-4" />
-                </span>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Kochi Chill AC Care"
-                  value={businessName}
-                  onChange={(e) => setBusinessName(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 text-sm border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none font-medium text-gray-900"
-                />
-              </div>
+              <Choice
+                label="Business type"
+                name="businessType"
+                icon={<Wrench size={17} />}
+                required
+                value={businessType}
+                display={businessType}
+                onChange={(e) => setBusinessType(e.target.value)}
+              >
+                {BUSINESS_TYPES.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </Choice>
+              <details className={s.mobileExamples}>
+                <summary>
+                  Preview suggested services <ChevronDown size={16} />
+                </summary>
+                {examples}
+              </details>
             </div>
-
-            {/* Business Type */}
-            <div>
-              <label className="block font-semibold text-gray-700 uppercase tracking-wider mb-1">
-                Primary Industry / Service Type *
-              </label>
-              <div className="relative">
-                <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-400">
-                  <Wrench className="w-4 h-4" />
-                </span>
-                <select
-                  value={businessType}
-                  onChange={(e) => setBusinessType(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 text-xs border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none bg-white font-medium text-gray-900"
-                >
-                  {BUSINESS_TYPES.map((t) => (
-                    <option key={t} value={t}>
-                      {t}
-                    </option>
-                  ))}
-                </select>
-              </div>
+            <div className={s.pair}>
+              <Field
+                label="WhatsApp number"
+                name="phone"
+                icon={<Phone size={17} />}
+                type="tel"
+                autoComplete="tel"
+                placeholder="+91 98460 11223"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+              />
+              <Field
+                label="City"
+                name="city"
+                icon={<MapPin size={17} />}
+                autoComplete="address-level2"
+                placeholder="e.g. Kochi"
+                value={city}
+                onChange={(e) => setCity(e.target.value)}
+              />
             </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {/* Phone */}
-              <div>
-                <label className="block font-semibold text-gray-700 uppercase tracking-wider mb-1">
-                  Business Mobile / WhatsApp
-                </label>
-                <div className="relative">
-                  <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-400">
-                    <Phone className="w-4 h-4" />
-                  </span>
-                  <input
-                    type="tel"
-                    placeholder="e.g. +91 98460 11223"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2 text-xs border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
-                  />
-                </div>
-              </div>
-
-              {/* City / Locality */}
-              <div>
-                <label className="block font-semibold text-gray-700 uppercase tracking-wider mb-1">
-                  Operating City
-                </label>
-                <div className="relative">
-                  <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-400">
-                    <MapPin className="w-4 h-4" />
-                  </span>
-                  <input
-                    type="text"
-                    placeholder="e.g. Kochi, Kerala"
-                    value={city}
-                    onChange={(e) => setCity(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2 text-xs border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Automated setup highlights */}
-            <div className="p-4 bg-blue-50/70 border border-blue-200 rounded-xl space-y-2 mt-2">
-              <span className="font-bold text-blue-950 block text-xs">
-                Your workspace includes
+            <label className={s.trial}>
+              <input
+                type="checkbox"
+                checked={startTrialNow}
+                onChange={(e) => setStartTrialNow(e.target.checked)}
+              />
+              <span>
+                <strong>Start my 14-day free trial</strong>
+                Up to 25 active customers. No card required and no automatic charges.
               </span>
-              <ul className="text-[11px] text-blue-800 space-y-1 list-disc list-inside">
-                <li>Your business profile and customer list</li>
-                <li>Services with editable repeat intervals</li>
-                <li>Ready-to-edit WhatsApp reminders</li>
-                <li>Live conversion & revenue recovery reporting</li>
-              </ul>
-            </div>
-
-            {/* 14-Day Free Trial Choice */}
-            <div className="p-4 bg-amber-50/80 border border-amber-200 rounded-xl space-y-2 mt-2">
-              <label className="flex items-start gap-3 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={startTrialNow}
-                  onChange={(e) => setStartTrialNow(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 rounded border-amber-300 text-amber-600 focus:ring-amber-500"
-                />
-                <div className="space-y-1">
-                  <span className="font-bold text-amber-950 block text-xs">
-                    Start 14-Day Free Trial (Recommended)
-                  </span>
-                  <p className="text-[11px] text-amber-800 leading-snug">
-                    Free for 14 days • Up to 25 active customers • Full access to core features • No payment details needed • No auto-charge at expiry
-                  </p>
-                </div>
-              </label>
-            </div>
-
-            <button
-              type="submit"
-              disabled={isLoading || Boolean(authError)}
-              className="w-full mt-2 py-3 px-4 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed shadow-md transition-all flex items-center justify-center gap-2"
-            >
-              {isLoading ? (
-                <span>Setting up workspace...</span>
-              ) : (
-                <>
-                  <span>Complete Setup & Launch Dashboard</span>
-                  <ArrowRight className="w-4 h-4" />
-                </>
-              )}
+            </label>
+            {errorMsg && (
+              <div className={s.error} role="alert">
+                <AlertCircle size={18} />
+                {errorMsg}
+              </div>
+            )}
+            <button className={s.submit} type="submit" disabled={isLoading || Boolean(authError)}>
+              {isLoading ? 'Creating workspace…' : 'Create workspace'}
+              <ArrowRight size={19} aria-hidden="true" />
             </button>
           </form>
-        </div>
+        </section>
       </div>
-    </div>
+    </main>
   );
 }

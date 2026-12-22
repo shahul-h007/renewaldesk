@@ -13,7 +13,7 @@ export function PublicHeader() {
   return <header className="rd-public-head" onKeyDown={e=>{if(e.key==='Escape')setOpen(false)}}>
     <BrandLogo href="/" variant="mark" priority size="lg"/>
     <nav data-open={open} id="public-links">
-      {Object.entries({'/':'Home','/demo':'Live demo','/pricing':'Pricing','/privacy':'Privacy','/terms':'Terms'}).map(([href,name])=>
+      {Object.entries({'/':'Home','/demo':'Live demo','/demo/smarttags':'SmartTags','/pricing':'Pricing','/privacy':'Privacy','/terms':'Terms'}).map(([href,name])=>
         <Link key={href} href={href} onClick={()=>setOpen(false)} aria-current={path===href?'page':undefined}>{name}</Link>)}
       {!user && <Link className="rd-mobile-login" href="/login">Log in</Link>}
     </nav>

@@ -1,0 +1,420 @@
+.page {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  background: var(--rd-harbour), var(--rd-orbits), var(--rd-wash);
+  padding: 30px;
+  color: #132441;
+  letter-spacing: -0.014em;
+}
+.card {
+  display: grid;
+  grid-template-columns: 43% minmax(0, 1fr);
+  width: min(100%, 1080px);
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #dfe5ef;
+  border-radius: 26px;
+  box-shadow:
+    0 18px 60px -22px #243d691f,
+    0 3px 10px #20386406;
+  background: white;
+}
+.art {
+  background: url('/desk/rings.svg') center 35% / 135% auto no-repeat, linear-gradient(159deg, #eef7ff 5%, #d2e5ff 70%, #daf6fa);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 34px clamp(26px, 3vw, 42px) 40px;
+  min-width: 0;
+  gap: 20px;
+}
+.shop,
+.calendar {
+  align-self: center;
+  width: 111%;
+  position: relative;
+}
+.calendar {
+  width: 90%;
+}
+.calendar img {
+  width: 100%;
+  height: auto;
+}
+.calendar img:nth-child(2) {
+  position: absolute;
+  bottom: 4%;
+  right: -10%;
+  width: 36%;
+}
+.calendar img:nth-child(3) {
+  position: absolute;
+  top: 0;
+  left: -8%;
+  width: 28%;
+}
+.story h2 {
+  font-size: clamp(25px, 2.25vw, 33px);
+  font-weight: 700;
+  letter-spacing: -0.046em;
+  line-height: 1.13;
+  text-wrap: balance;
+}
+.story p,
+.content header p,
+.success p {
+  font-size: 16px;
+  line-height: 1.5;
+  color: #52617a;
+  margin-top: 9px;
+  text-wrap: pretty;
+}
+.story p {
+  color: #40577b;
+}
+.story a,
+.mobileDemo,
+.promise,
+.primary,
+.google,
+.error,
+.story li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.story a {
+  margin-top: 20px;
+  width: fit-content;
+  color: #1746c9;
+  font-size: 15px;
+  font-weight: 700;
+}
+.story ul {
+  display: grid;
+  gap: 12px;
+  margin: 22px 0;
+  font-size: 15px;
+  color: #273e61;
+}
+.story li svg {
+  height: 18px;
+  width: 18px;
+  color: #1b4acb;
+  flex-shrink: 0;
+}
+.content {
+  min-width: 0;
+  align-self: center;
+  padding: clamp(32px, 3.2vw, 50px) clamp(34px, 5vw, 76px);
+}
+.content h1 {
+  font-size: clamp(32px, 3vw, 39px);
+  line-height: 1.12;
+  letter-spacing: -0.055em;
+  font-weight: 700;
+  color: #101f38;
+}
+.content header {
+  margin-bottom: 24px;
+}
+.content a:not(.primary) {
+  font-weight: 700;
+  color: #1949ce;
+}
+.page :is(a, button):focus-visible {
+  outline: 3px solid #87a5ff;
+  outline-offset: 3px;
+}
+.page a:hover:not(.primary) {
+  text-decoration: underline;
+}
+.primary,
+.google {
+  width: 100%;
+  min-height: 48px;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  justify-content: center;
+  padding: 10px 14px;
+  border-radius: 12px;
+  gap: 10px;
+  transition: background-color 0.16s;
+}
+.google {
+  background: #fff;
+  border: 1px solid #cad4e2;
+  box-shadow: 0 1px 3px #132b4a08;
+}
+.google:hover {
+  background: #f6f8fd;
+}
+.or {
+  margin: 19px 0;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  font-size: 13px;
+  color: #596b83;
+}
+.or::after,
+.or::before {
+  content: '';
+  height: 1px;
+  background: #dfe5ee;
+  flex: 1;
+}
+.form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 13px;
+}
+.form > * {
+  grid-column: 1/-1;
+}
+.form:has([name='confirmPassword']) .password {
+  grid-column: auto;
+}
+.password {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+.password > div {
+  display: flex;
+  align-items: center;
+}
+.password > div:first-child {
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+  gap: 5px;
+  color: #283750;
+}
+.password b {
+  color: #b93d32;
+}
+.password a {
+  font-size: 13px;
+}
+.password > div:last-child {
+  border: 1px solid #cdd6e3;
+  border-radius: 11px;
+  box-shadow: 0 1px 2px #172f5406;
+  color: #687994;
+  padding-left: 13px;
+}
+.password > div:last-child:focus-within {
+  border-color: #2456ed;
+  box-shadow: 0 0 0 3px #2456ed20;
+}
+.password svg {
+  flex: none;
+}
+.password input {
+  width: 100%;
+  min-width: 0;
+  font-size: 15px;
+  padding: 10px 0 10px 10px;
+  color: #142039;
+  min-height: 44px;
+  outline: none;
+  background: transparent;
+  line-height: 1.4;
+}
+.password input::placeholder {
+  color: #78869a;
+}
+.password button {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 10px;
+}
+.password button:hover {
+  color: #2456ed;
+}
+.primary {
+  margin-top: 5px;
+  background: #2456ed;
+  color: white;
+  box-shadow: 0 4px 8px #2456ed21;
+}
+.primary:hover {
+  background: #1746c9;
+}
+.content button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.switch,
+.promise,
+.content footer {
+  text-align: center;
+}
+.promise {
+  justify-content: center;
+  color: #415571;
+  font-size: 13px;
+  margin-top: 12px;
+}
+.promise svg,
+.success > svg {
+  color: #07805b;
+}
+.switch {
+  margin: 22px 0 16px;
+  font-size: 15px;
+}
+.content footer {
+  font-size: 13px;
+  color: #596b83;
+  line-height: 1.6;
+}
+.content footer a:not(.mobileDemo) {
+  color: #465775;
+  font-weight: 400;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.mobileDemo {
+  display: none;
+}
+.success h1 {
+  margin-top: 17px;
+}
+.success .primary {
+  margin: 24px 0;
+}
+.error,
+.alert {
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.error {
+  align-items: flex-start;
+  background: #fff2ef;
+  color: #9a2c1c;
+}
+.error svg {
+  margin-top: 2px;
+  flex: none;
+}
+.alert {
+  background: #f0f6ff;
+  margin-bottom: 14px;
+}
+@media (max-width: 1140px) {
+  .content {
+    padding: 32px;
+  }
+  .form:has([name='confirmPassword']) .password {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 830px) {
+  .page {
+    padding: 18px;
+  }
+  .card {
+    display: block;
+    max-width: 540px;
+  }
+  .art {
+    padding: 15px 26px;
+    height: 90px;
+    position: relative;
+    overflow: hidden;
+    justify-content: center;
+  }
+  .shop,
+  .calendar {
+    position: absolute;
+    right: 15px;
+    margin: 0;
+  }
+  .calendar {
+    width: 91px;
+    right: 26px;
+  }
+  .shop {
+    width: 150px;
+    bottom: -4px;
+  }
+  .story {
+    display: none;
+  }
+  .mobileDemo {
+    display: flex;
+    width: fit-content;
+    margin: 12px auto 0;
+  }
+  .content {
+    padding: 28px;
+  }
+  .password input {
+    font-size: 16px;
+  }
+}
+@media (max-width: 530px) {
+  .page {
+    display: block;
+    padding: 0;
+    background: white;
+  }
+  .card {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .art {
+    height: 78px;
+    padding: 0 18px;
+  }
+  .shop {
+    width: 124px;
+    right: 10px;
+  }
+  .calendar {
+    width: 80px;
+  }
+  .content {
+    padding: 24px 20px calc(24px + env(safe-area-inset-bottom));
+  }
+  .content header {
+    margin-bottom: 19px;
+  }
+  .content header p {
+    font-size: 15px;
+  }
+  .form {
+    gap: 14px;
+  }
+  .or {
+    margin: 14px 0;
+  }
+  .switch {
+    margin: 18px 0 12px;
+  }
+}
+@media (max-width: 355px) {
+  .shop {
+    width: 94px;
+    right: 3px;
+  }
+  .content h1 {
+    font-size: 28px;
+  }
+  .art {
+    padding: 0 12px;
+  }
+}

@@ -1,4 +1,5 @@
 'use client';
+import { customerSearch } from '@/lib/customer-search';
 
 import React, { useState } from 'react';
 import Link from 'next/link';
@@ -185,20 +186,10 @@ export default function DemoPage() {
   });
 
   if (searchQuery.trim()) {
-    const q = searchQuery.toLowerCase();
-    filtered = filtered.filter(s => {
-      const c = customers.find(cust => cust.id === s.customerId);
-      const a = assets.find(ast => ast.id === s.assetId);
-      return (
-        c?.name.toLowerCase().includes(q) ||
-        c?.phone.includes(q) ||
-        c?.locality?.toLowerCase().includes(q) ||
-        c?.city?.toLowerCase().includes(q) ||
-        c?.address?.toLowerCase().includes(q) ||
-        c?.landmark?.toLowerCase().includes(q) ||
-        a?.name.toLowerCase().includes(q)
-      );
-    });
+    const matches = customerSearch(searchQuery);
+    const byCustomer = new Map(customers.map(c => [c.id, c]));
+    const byAsset = new Map(assets.map(a => [a.id, a.name]));
+    filtered = filtered.filter(s => matches(byCustomer.get(s.customerId), byAsset.get(s.assetId), s.serviceName));
   }
 
   filtered.sort((a, b) => {

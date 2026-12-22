@@ -597,7 +597,7 @@ export default function TemplatesPage() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-xs font-bold text-gray-700 uppercase tracking-wider">
                     <Smartphone className="w-4 h-4 text-emerald-600" />
-                    <span>Interactive Device Preview</span>
+                    <span>WhatsApp preview</span>
                   </div>
 
                   {/* Customer Preview Selector */}
@@ -644,14 +644,14 @@ export default function TemplatesPage() {
                       </>
                     ) : selectedCustomer ? (
                       <>
-                        Previewing live customer record: <strong className="text-gray-700">{selectedCustomer.name}</strong>
+                        Preview for <strong className="text-gray-700">{selectedCustomer.name}</strong>
                       </>
                     ) : (
                       <span>No customer selected</span>
                     )}
                   </p>
                   <p className="text-[10px] text-gray-400">
-                    Open a customer’s chat from Today or Customers. You can edit the reminder before sending it in WhatsApp.
+                    This preview sends nothing. Save your template, then open a chat from Today or Customers.
                   </p>
                 </div>
               </CardContent>

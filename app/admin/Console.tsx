@@ -512,8 +512,9 @@ export default function Console({ lock }: { lock: () => void }) {
     window.scrollTo(0, 0);
   };
   const call = useCallback(async (op: string, args: object = {}) => {
+    const rpc = op === 'review_deletion' || op === 'confirm_deletion' ? 'rd_admin_deletion' : 'rd_console';
     const { data: result, error: e } = await createClient()
-      .rpc('rd_console', { op, args })
+      .rpc(rpc, { op, args })
       .abortSignal(AbortSignal.timeout(15000));
     if (e?.code === '42501' || e?.code === 'PGRST301') lockRef.current();
     if (e || !result)

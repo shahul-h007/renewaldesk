@@ -3,6 +3,7 @@
 import React, { useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import { PageFinder } from './PageFinder';
 import { Sidebar } from './Sidebar';
 import { TopHeader } from './TopHeader';
 import { MobileNav } from './MobileNav';
@@ -23,6 +24,8 @@ export function AppShell({ title, subtitle, headerActions, children }: AppShellP
   const { user, business, supervisor, isConfigured, isLoading: isAuthLoading, authError, refreshBusinessContext } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
+  const finder = React.useRef<HTMLDialogElement>(null);
+  const findPage = () => finder.current?.showModal();
 
   // Do not let an authenticated cloud user operate against transient/local data
   // when no tenant workspace has been resolved yet.
@@ -35,7 +38,7 @@ export function AppShell({ title, subtitle, headerActions, children }: AppShellP
   // Keep all operational controls out of reach until the membership is resolved.
   if (isConfigured && (isAuthLoading || !user || !business || authError)) {
     const waiting = isAuthLoading || (user && !authError);
-    return <main className="mx-auto max-w-lg px-5 py-16">
+    return <main className="rd-access mx-auto max-w-lg px-5 py-16">
       <h1 className="text-2xl font-bold">RenewalDesk</h1>
       {waiting ? <p role="status" className="mt-4">Opening your workspace…</p>
         : user ? <div className="mt-4 space-y-5">
@@ -49,13 +52,15 @@ export function AppShell({ title, subtitle, headerActions, children }: AppShellP
   }
 
   return (
-    <div className="rd-workspace">
+    <div className="rd-workspace" data-page={pathname.split('/')[1]}>
+      <a className="rd-skip" href="#workspace-main">Skip to content</a>
+      <PageFinder ref={finder} />
       {/* Desktop & Tablet Sidebar */}
-      <Sidebar />
+      <Sidebar findPage={findPage} />
 
       {/* Main Viewport Container */}
       <div className="rd-stage">
-        <TopHeader title={title} subtitle={subtitle} headerActions={headerActions} />
+        <TopHeader findPage={findPage} title={title} subtitle={subtitle} headerActions={headerActions} />
 
         {pathname !== '/billing' && supervisor?.businessId && supervisor.businessId === business?.id && (
           <div className="mx-4 sm:mx-8 my-3 rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-sm text-blue-950 flex flex-wrap items-center justify-between gap-2">
@@ -86,7 +91,7 @@ export function AppShell({ title, subtitle, headerActions, children }: AppShellP
           </div>
         )}
 
-        <main className="rd-main">
+        <main className="rd-main" id="workspace-main" tabIndex={-1}>
           {children}
         </main>
       </div>

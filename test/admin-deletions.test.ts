@@ -4,13 +4,15 @@ import { readFileSync } from 'node:fs';
 import { fixture } from './ops-fixture';
 
 async function check() {
-  const { db, scalar, actor, manage, owner, shopper, other, staff, a, b, c, person, privatePerson } =
+  const { db, scalar, actor, owner, shopper, other, staff, a, b, c, person, privatePerson } =
     await fixture(true);
   try {
     for (const f of ['access-review', 'manual-grants', 'admin-deletions'])
       await db.exec(readFileSync('supabase/staging/' + f + '.sql', 'utf8'));
     const customer = { kind: 'customer', shop: a, target: person };
     const business = { kind: 'business', shop: c, target: c };
+    const manage = (op: string, args: object) =>
+      scalar('select public.rd_admin_deletion($1,$2)', op, JSON.stringify(args));
     const review = (args: object) => manage('review_deletion', args);
     const confirm = (args: typeof customer, token: string, extra: object = {}) =>
       manage('confirm_deletion', {
@@ -34,7 +36,13 @@ async function check() {
     await assert.rejects(review(business), forbidden);
     await actor(owner);
     await assert.rejects(scalar('select * from rd_ops.deletion_reviews'), forbidden);
-    await assert.rejects(scalar("select rd_ops.console_before_deletion('dashboard')"), forbidden);
+    await assert.rejects(scalar("select rd_ops.admin_deletion('review_deletion','{}')"), forbidden);
+    await assert.rejects(manage('unsupported', business), /Invalid operation/);
+    for (const role of ['anon', 'service_role']) {
+      await db.exec('reset role; set role ' + role);
+      await assert.rejects(review(business), forbidden);
+    }
+    await actor(owner);
     await assert.rejects(review({ ...customer, shop: b }), /Customer unavailable/);
     await assert.rejects(review({ ...business, target: a }), /scope/);
     assert.match((await review({ ...business, shop: a, target: a })).blocked, /Billing/);
@@ -97,6 +105,9 @@ async function check() {
     );
     assert.match((await confirm(business, ready.review)).blocked, /sticker/);
     await ownerSetup(`update public.tag_packs set status='cancelled' where business_id='${c}'`);
+    const swapped = await review(business);
+    await ownerSetup(`update public.business_members set user_id='${other}' where business_id='${c}'`);
+    assert.match((await confirm(business, swapped.review)).blocked, /changed/);
     const final = await review(business);
     assert.equal(final.impact.customers, 1);
     assert.ok((await confirm(business, ready.review)).blocked);

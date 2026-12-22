@@ -95,42 +95,44 @@ async function main() {
       try {
         await actor(uid);
         const value =
-          name === 'rd_admin_access'
-            ? await scalar('select rd_admin_access()')
-            : name === 'rd_console'
-              ? await manage(op, args)
-              : name === 'rd_shop_support'
-                ? await shop(shopId, op, args)
-                : name === 'rd_pack_access'
-                  ? await scalar('select rd_pack_access($1)', shopId)
-                  : name === 'rd_tag_desk'
-                    ? await tags(shopId, op, args)
-                    : name === 'businesses'
-                      ? [
-                          {
-                            id: a,
-                            name: 'Aqua Care Kochi',
-                            business_type: 'Water purifier',
-                            timezone: 'Asia/Kolkata',
-                            currency: 'INR',
-                          },
-                        ]
-                      : name === 'business_members'
+          name === 'rd_admin_deletion'
+            ? await scalar('select public.rd_admin_deletion($1,$2)', op, JSON.stringify(args))
+            : name === 'rd_admin_access'
+              ? await scalar('select rd_admin_access()')
+              : name === 'rd_console'
+                ? await manage(op, args)
+                : name === 'rd_shop_support'
+                  ? await shop(shopId, op, args)
+                  : name === 'rd_pack_access'
+                    ? await scalar('select rd_pack_access($1)', shopId)
+                    : name === 'rd_tag_desk'
+                      ? await tags(shopId, op, args)
+                      : name === 'businesses'
                         ? [
                             {
-                              role: 'owner',
-                              business: {
-                                id: a,
-                                name: 'Aqua Care Kochi',
-                                business_type: 'Water purifier',
-                                timezone: 'Asia/Kolkata',
-                                currency: 'INR',
-                              },
+                              id: a,
+                              name: 'Aqua Care Kochi',
+                              business_type: 'Water purifier',
+                              timezone: 'Asia/Kolkata',
+                              currency: 'INR',
                             },
                           ]
-                        : name === 'rd_supervisor_status' || name === 'profiles'
-                          ? null
-                          : [];
+                        : name === 'business_members'
+                          ? [
+                              {
+                                role: 'owner',
+                                business: {
+                                  id: a,
+                                  name: 'Aqua Care Kochi',
+                                  business_type: 'Water purifier',
+                                  timezone: 'Asia/Kolkata',
+                                  currency: 'INR',
+                                },
+                              },
+                            ]
+                          : name === 'rd_supervisor_status' || name === 'profiles'
+                            ? null
+                            : [];
         res.end(JSON.stringify(value));
       } catch (e: any) {
         console.error('Fixture', name, e.message);
@@ -188,7 +190,11 @@ async function main() {
       assert.equal(probe.peak, 2, 'The page should check identity and owner access concurrently');
       probe = undefined;
     }
-    console.log('Warm owner HEAD median (180 ms simulated per call)', timings.sort((a, b) => a - b)[1], 'ms');
+    console.log(
+      'Warm owner HEAD median (180 ms simulated per call)',
+      timings.sort((a, b) => a - b)[1],
+      'ms',
+    );
     const browser = await chromium.launch({
       executablePath: process.env.RD_BROWSER || '/usr/bin/chromium',
     });
@@ -223,7 +229,10 @@ async function main() {
       const button = (name: string) => page.getByRole('button', { name, exact: true }).first();
       const text = (str: string) => page.getByText(str, { exact: true }).first().waitFor();
       const fit = async () => {
-        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true);
+        assert.equal(
+          await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
+          true,
+        );
       };
       const shot = async (name: string) => {
         await fit();
@@ -263,7 +272,10 @@ async function main() {
       await deleteCustomer.click();
       await text('Delete customer?');
       await button('Cancel').click();
-      for (const [kind, target] of [['customer', sample], ['business', db.c]]) {
+      for (const [kind, target] of [
+        ['customer', sample],
+        ['business', db.c],
+      ]) {
         await (kind === 'customer' ? deleteCustomer : button('Delete business')).click();
         await text('Delete ' + kind + '?');
         await fit();

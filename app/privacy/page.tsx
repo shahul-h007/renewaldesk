@@ -67,7 +67,16 @@ export default function PrivacyPolicyPage() {
       {/* Main Content */}
       <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12 leading-relaxed text-slate-700 text-sm">
         {/* Section 1: Information Collected */}
-        <section className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-4">
+        <nav className="rd-topics" aria-label="Jump to a topic">
+          <a href="#information-collected">Information collected</a>
+          <a href="#google-sign-in">Google sign-in</a>
+          <a href="#data-use">Data use</a>
+          <a href="#storage">Storage</a>
+          <a href="#providers">Providers</a>
+          <a href="#erasure">Erasure</a>
+          <a href="#contact">Contact</a>
+        </nav>
+        <section id="information-collected" className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-4">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
               <FileText className="w-4 h-4" />
@@ -121,7 +130,7 @@ export default function PrivacyPolicyPage() {
         </section>
 
         {/* Section 2: Google OAuth Scope Limitations (CRITICAL) */}
-        <section className="bg-white rounded-2xl border-2 border-blue-500/30 p-6 sm:p-8 shadow-sm space-y-4 relative overflow-hidden">
+        <section id="google-sign-in" className="bg-white rounded-2xl border-2 border-blue-500/30 p-6 sm:p-8 shadow-sm space-y-4 relative overflow-hidden">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0">
               <Lock className="w-4 h-4" />
@@ -168,7 +177,7 @@ export default function PrivacyPolicyPage() {
         </section>
 
         {/* Section 3: How We Use Your Information */}
-        <section className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-4">
+        <section id="data-use" className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-4">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
               <Server className="w-4 h-4" />
@@ -206,7 +215,7 @@ export default function PrivacyPolicyPage() {
         </section>
 
         {/* Section 4: Data Storage, Architecture & Security */}
-        <section className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-4">
+        <section id="storage" className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-4">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
               <Database className="w-4 h-4" />
@@ -252,7 +261,7 @@ export default function PrivacyPolicyPage() {
         </section>
 
         {/* Section 5: Third-Party Service Providers */}
-        <section className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-4">
+        <section id="providers" className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-4">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
               <Share2 className="w-4 h-4" />
@@ -291,7 +300,7 @@ export default function PrivacyPolicyPage() {
         </section>
 
         {/* Section 6: Data Retention & Account Deletion (DPDP Act 2023) */}
-        <section className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-4">
+        <section id="erasure" className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-4">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
               <Trash2 className="w-4 h-4" />
@@ -342,7 +351,7 @@ export default function PrivacyPolicyPage() {
         </section>
 
         {/* Section 7: Contact Information */}
-        <section className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-4">
+        <section id="contact" className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-4">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
               <Mail className="w-4 h-4" />
