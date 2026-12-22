@@ -14,7 +14,7 @@ export default function PageError({ reset }: { reset: () => void }) {
         <button type="button" className="rd-cta" onClick={reset}>
           Try again
         </button>
-        <Link className="rd-quiet" href="/">
+        <Link prefetch={false} className="rd-quiet" href="/">
           Go to homepage
         </Link>
       </section>
