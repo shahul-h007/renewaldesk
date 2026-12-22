@@ -348,7 +348,7 @@ function SmartTagPreview() {
       </div>
       <div>
         <div className={s.label}>
-          <ScanLine size={18} /> SmartTags
+          <ScanLine size={18} /> SmartTags · Private pilot
         </div>
         <h2>One scan brings them back to your shop.</h2>
         <p>
@@ -696,8 +696,8 @@ export default function Landing() {
         </div>
         <section className={s.closing}>
           <h2>{user ? 'Ready for your next follow-up?' : 'Start with your next service visit.'}</h2>
-          <Link href={user ? '/dashboard' : '/signup'} className={s.primary}>
-            {user ? 'Open dashboard' : 'Create a free account'}
+          <Link href={user ? '/customers' : '/signup'} className={s.primary}>
+            {user ? 'View customer list' : 'Create a free account'}
             <ArrowRight size={18} />
           </Link>
         </section>
