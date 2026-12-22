@@ -1,4 +1,5 @@
 // Local-only HTTP fixture. Exercise real Next middleware, session cookies and page navigation.
+import { checkWelcome } from './welcome-qa.mjs';
 import { createServer } from 'node:http';
 import { chromium } from 'playwright-core';
 import assert from 'node:assert/strict';
@@ -520,7 +521,7 @@ async function navigate(browser,width){
 await new Promise((resolve,reject)=>server.on('error',reject).listen(54489,'127.0.0.1',resolve));
 try{
   const browser=await chromium.launch({executablePath:process.env.RD_BROWSER});
-  try{for(const w of [320,390,768,1024,1440])await navigate(browser,w)}
+  try{await checkWelcome(browser,app,origin);for(const w of [320,390,768,1024,1440])await navigate(browser,w)}
   finally{await browser.close()}
   assert.deepEqual(writes,[]);
 }finally{server.close()}
