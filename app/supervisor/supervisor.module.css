@@ -1,6 +1,6 @@
 .page {
   min-height: 100vh;
-  background: #f8f9fc;
+  background: var(--rd-orbits), var(--rd-wash);
   color: #182235;
   padding-bottom: 56px;
 }

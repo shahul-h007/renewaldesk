@@ -2,7 +2,7 @@
   min-height: 100dvh;
   display: grid;
   place-items: center;
-  background: #f5f7fb;
+  background: var(--rd-harbour), var(--rd-orbits), var(--rd-wash);
   padding: 30px;
   color: #132441;
   letter-spacing: -0.014em;
@@ -21,7 +21,7 @@
   background: white;
 }
 .art {
-  background: linear-gradient(159deg, #eff6ff 5%, #deebff 65%, #d5e5ff);
+  background: url('/desk/rings.svg') center 35% / 135% auto no-repeat, linear-gradient(159deg, #eef7ff 5%, #d2e5ff 70%, #daf6fa);
   display: flex;
   flex-direction: column;
   align-items: flex-start;

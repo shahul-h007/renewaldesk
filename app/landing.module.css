@@ -229,3 +229,12 @@
 @media(prefers-reduced-motion:reduce){
  .site *{animation:none!important;transition:none!important}
 }
+
+.sky {
+  background: var(--rd-harbour),var(--rd-orbits),radial-gradient(ellipse at 80% 74%,#c4deff,transparent 70%),linear-gradient(120deg,#f6faff,#e2f4ff);
+}
+.hero {padding-bottom:clamp(132px,12vw,207px)}
+.estimate {background:var(--rd-orbits),radial-gradient(ellipse at 100% 100%,#1b50ad,transparent 74%),#102650}
+.closing {background:var(--rd-harbour),var(--rd-wash);padding-bottom:clamp(135px,13vw,234px)}
+.types button{box-shadow:var(--rd-shadow)}
+@media(max-width:760px){.hero{padding-bottom:105px}}

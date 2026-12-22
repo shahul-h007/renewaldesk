@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import React, { useState } from 'react';
 import { useRenewalDesk } from '@/lib/store';
 import { useAuth } from '@/lib/auth-context';
@@ -19,7 +20,6 @@ import {
   Edit2,
   Power,
   Users,
-  Sparkles,
 } from 'lucide-react';
 
 export default function ServicesPage() {
@@ -273,27 +273,26 @@ export default function ServicesPage() {
           </Card>
         )}
 
-        {/* Explain the Repeat Cycle */}
-        <div className="bg-blue-50/70 border border-blue-200 rounded-2xl p-6 space-y-3">
-          <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-blue-600" />
-            <h3 className="text-sm font-bold text-blue-900">How Service Cycles Drive Retention</h3>
+        <section className="rd-cycle" aria-labelledby="cycle-title">
+          <h2 id="cycle-title">From a service to a repeat visit</h2>
+          <div>
+            <Link href="/customers">
+              <b>1. Set a due date</b>
+              Choose the service when you add a customer. Check the suggested date before saving.
+              <span>View customers →</span>
+            </Link>
+            <Link href="/templates">
+              <b>2. Prepare the reminder</b>
+              Preview the WhatsApp message with the customer’s name, service and due date.
+              <span>Edit templates →</span>
+            </Link>
+            <Link href="/dashboard">
+              <b>3. Follow up</b>
+              Send the reminder from Today. Mark the visit complete to schedule the next one.
+              <span>Review follow-ups →</span>
+            </Link>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs text-blue-800">
-            <div className="bg-white p-4 rounded-xl border border-blue-100 shadow-2xs">
-              <span className="font-bold block text-blue-950 mb-1">1. Tailored Cadence</span>
-              Set customized intervals in days, months, or years for different services (e.g. 3 months for quarterly visits, 6 months for routine service, 12 months for comprehensive care).
-            </div>
-            <div className="bg-white p-4 rounded-xl border border-blue-100 shadow-2xs">
-              <span className="font-bold block text-blue-950 mb-1">2. 1-Click WhatsApp Outreach</span>
-              When the time approaches, customers automatically surface in your morning follow-up queue with the right template pre-filled.
-            </div>
-            <div className="bg-white p-4 rounded-xl border border-blue-100 shadow-2xs">
-              <span className="font-bold block text-blue-950 mb-1">3. Automated Rescheduling</span>
-              Clicking &quot;Completed&quot; instantly pushes the next due date forward using the exact interval you configured here.
-            </div>
-          </div>
-        </div>
+        </section>
       </div>
 
       {/* Modal */}

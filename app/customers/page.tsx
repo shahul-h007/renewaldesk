@@ -1,4 +1,5 @@
 'use client';
+import { customerSearch } from '@/lib/customer-search';
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
@@ -164,32 +165,23 @@ export default function CustomersPage() {
     );
   }
 
-  // Filter Active Customers
-  const filteredActiveCustomers = customers.filter((c) => {
-    const q = search.toLowerCase();
-    const custAssets = assets.filter((a) => a.customerId === c.id);
-    return (
-      c.name.toLowerCase().includes(q) ||
-      c.phone.includes(q) ||
-      c.locality?.toLowerCase().includes(q) ||
-      c.city?.toLowerCase().includes(q) ||
-      c.pincode?.toLowerCase().includes(q) ||
-      c.landmark?.toLowerCase().includes(q) ||
-      c.address?.toLowerCase().includes(q) ||
-      custAssets.some((a) => a.name.toLowerCase().includes(q))
-    );
-  });
-
-  // Filter Archived Customers
-  const filteredArchivedCustomers = archivedCustomers.filter((c) => {
-    const q = search.toLowerCase();
-    return (
-      c.name.toLowerCase().includes(q) ||
-      c.phone.includes(q) ||
-      c.locality?.toLowerCase().includes(q) ||
-      c.city?.toLowerCase().includes(q)
-    );
-  });
+  const matches = customerSearch(search);
+  const equipment = new Map<string, string[]>();
+  if (search.trim()) {
+    for (const asset of assets) {
+      const names = equipment.get(asset.customerId) ?? [];
+      names.push(asset.name);
+      equipment.set(asset.customerId, names);
+    }
+  }
+  const filteredActiveCustomers = customers.filter(c => matches(c, ...(equipment.get(c.id) ?? [])));
+  const filteredArchivedCustomers = archivedCustomers.filter(c => matches(c));
+  const noMatch = (
+    <div role="status" className="py-10 text-center text-sm text-slate-600">
+      <p>No matching customers in this list.</p>
+      <button className="rd-quiet mt-2" onClick={() => setSearch('')}>Clear search</button>
+    </div>
+  );
 
   const directoryTabs: TabItem[] = [
     { id: 'ACTIVE', label: 'Active', count: customers.length, icon: Users },
@@ -227,6 +219,7 @@ export default function CustomersPage() {
 
           <div className="w-full lg:w-72 lg:shrink-0">
             <Input
+              type="search" aria-label="Search customers"
               placeholder={activeTab === 'ACTIVE' ? 'Search customer, phone, locality...' : 'Search archived customers...'}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -565,10 +558,7 @@ export default function CustomersPage() {
                   />
                 </div>
               ) : (
-                /* Search Not Found State */
-                <div className="py-12 text-center text-gray-500 text-xs">
-                  No customers found matching &quot;{search}&quot;.
-                </div>
+                noMatch
               )}
             </div>
           </div>
@@ -630,7 +620,7 @@ export default function CustomersPage() {
                     </div>
                   );
                 })
-              ) : (
+              ) : archivedCustomers.length ? noMatch : (
                 <div className="p-6 sm:p-12">
                   <EmptyState
                     icon={Archive}

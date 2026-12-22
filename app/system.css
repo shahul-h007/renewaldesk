@@ -1,0 +1,508 @@
+/* Shared surfaces. Artwork is decorative and never sits above interactive content. */
+:root {
+  --rd-ink: #10213e;
+  --rd-paper: #f4f7fc;
+  --rd-line: #dae3f0;
+  --rd-muted: #4e607a;
+  --rd-shadow: 0 2px 4px #17335f05, 0 12px 32px -18px #15396830;
+  --rd-orbits: url('/desk/rings.svg') no-repeat right -110px top -110px / 690px auto;
+  --rd-harbour: url('/desk/coast.svg') no-repeat center bottom / max(100%, 920px)
+    clamp(120px, 14vw, 248px);
+  --rd-wash:
+    radial-gradient(ellipse 60% 72% at 0 0, #d9e9ff, transparent),
+    radial-gradient(ellipse 58% 62% at 100% 0, #e0f7fb, transparent), #f4f8ff;
+  --rd-night:
+    radial-gradient(ellipse at 0 0, #244580, transparent 48%),
+    linear-gradient(158deg, #112850, #0c1934 74%, #11336b);
+}
+.rd-skip {
+  position: fixed;
+  top: 10px;
+  left: 12px;
+  z-index: 100;
+  background: white;
+  color: var(--rd-blue);
+  padding: 13px;
+  border-radius: 10px;
+  transform: translateY(-160%);
+}
+.rd-skip:focus {
+  transform: none;
+}
+.rd-workspace {
+  --sky: #d5e7ff;
+  background: linear-gradient(180deg, #ebf2ff, transparent 500px), var(--rd-paper);
+}
+.rd-workspace:is([data-page='results'], [data-page='billing'], [data-page='support']) {
+  --sky: #c9f3eb;
+}
+.rd-workspace:is([data-page='services'], [data-page='import'], [data-page='settings']) {
+  --sky: #e4ddff;
+}
+.rd-workspace:is([data-page='templates'], [data-page='smarttags']) {
+  --sky: #c4ecf9;
+}
+.rd-stage {
+  background: var(--rd-orbits), radial-gradient(ellipse 64% 380px at 100% 0, var(--sky), transparent);
+}
+.rd-workspace .rd-rail {
+  padding-top: 20px;
+  background:
+    linear-gradient(#112b5000 38%, #112445aa 88%),
+    url('/desk/rings.svg') no-repeat 28% 103% / 480px auto,
+    var(--rd-night);
+  color: white;
+  border: none;
+  scrollbar-color: #5876a4 transparent;
+  scrollbar-width: thin;
+}
+.rd-rail .rd-brand {
+  padding: 0 3px 18px;
+}
+.rd-rail nav p {
+  color: #9fb6d9;
+  margin: 20px 12px 8px;
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+}
+.rd-rail nav a {
+  color: #d5e2f9;
+  padding: 10px 13px;
+  min-height: 44px;
+  transition: background 0.15s;
+}
+.rd-rail nav a svg {
+  color: #99bbf5;
+}
+.rd-rail nav a:hover,
+.rd-rail .rd-icon:hover,
+.rd-find:hover,
+.rd-rail .rd-guide-link:hover {
+  background: #ffffff21;
+  color: white;
+}
+.rd-rail nav a[aria-current] {
+  background: linear-gradient(116deg, #2857e6, #3267ed);
+  color: white;
+  box-shadow:
+    0 5px 16px #00102a38,
+    inset 0 0 0 1px #ffffff24;
+}
+.rd-rail nav a[aria-current] svg {
+  color: white;
+}
+.rd-rail nav a b,
+.rd-rail nav a[aria-current] b {
+  background: #ffffff24;
+  color: white;
+}
+.rd-rail .rd-guide-link,
+.rd-find {
+  background: #172f55df;
+  color: #eff6ff;
+  border: 1px solid #ffffff30;
+  border-radius: 12px;
+}
+.rd-rail .rd-account {
+  border-color: #ffffff2b;
+}
+.rd-rail .rd-account > span {
+  background: #dceaff;
+  color: #1643b0;
+}
+.rd-rail .rd-account :is(small, .rd-icon) {
+  color: #c2d4f3;
+}
+.rd-rail-bottom {
+  padding-top: 20px;
+}
+.rd-phone-head .rd-icon {
+  margin-left: auto;
+}
+.rd-dock {
+  box-shadow: 0 -6px 26px #1429580c;
+}
+.rd-dock [aria-current] {
+  background: #e6eeff;
+  color: #154ac7;
+}
+.rd-dock [aria-current]::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  width: 34px;
+  height: 3px;
+  border-radius: 0 0 6px 6px;
+  background: var(--rd-blue);
+}
+.rd-find {
+  display: flex;
+  align-items: center;
+  padding: 10px 12px;
+  gap: 9px;
+  font-size: 0.91rem;
+  min-height: 44px;
+}
+.rd-find kbd {
+  margin-left: auto;
+  font:
+    700 0.7rem DeskSans,
+    Arial,
+    sans-serif;
+  padding: 3px 5px;
+  border-radius: 6px;
+  background: #ffffff17;
+}
+.rd-finder {
+  margin: clamp(18px, 12vh, 120px) auto auto;
+  width: min(94vw, 530px);
+  max-width: none;
+  border-radius: 21px;
+  color: var(--rd-ink);
+  background: white;
+  box-shadow: 0 30px 90px #04184355;
+  border: 0;
+  padding: 0;
+}
+:is(.rd-finder, .rd-guide, .rd-more, .rd-form-shade)::backdrop {
+  background: #0c1d3d88;
+  backdrop-filter: blur(4px);
+}
+.rd-finder :is(header, a) {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.rd-finder header {
+  padding: 9px 10px 9px 21px;
+  border-bottom: 1px solid var(--rd-line);
+}
+.rd-finder input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  background: transparent;
+  font-size: 1rem;
+}
+.rd-finder input:focus-visible {
+  outline: none;
+}
+.rd-finder header:focus-within {
+  box-shadow: inset 0 -2px var(--rd-blue);
+}
+.rd-finder nav {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  max-height: min(58dvh, 510px);
+  padding: 10px;
+}
+.rd-finder a,
+.rd-finder p {
+  padding: 11px 14px;
+  border-radius: 12px;
+  font-weight: 700;
+}
+.rd-finder a:is(:hover, :focus),
+.rd-finder nav:not(:has(a:focus)) a:first-child {
+  background: var(--rd-pale);
+  color: #173fc0;
+}
+.rd-finder a:focus-visible {
+  outline-offset: -3px;
+}
+.rd-finder svg {
+  flex: none;
+  color: var(--rd-blue);
+}
+.rd-finder a svg:last-child {
+  margin-left: auto;
+}
+.rd-finder small {
+  display: block;
+  font-weight: 400;
+  color: var(--rd-muted);
+  font-size: 0.85rem;
+}
+.rd-stage .rd-heading {
+  padding-block: clamp(22px, 3vw, 40px) 24px;
+}
+.rd-heading h1 {
+  letter-spacing: -0.055em;
+}
+.rd-stage .rd-heading h1::before {
+  content: '';
+  display: block;
+  width: 40px;
+  height: 5px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--rd-blue) 64%, transparent 64% 73%, #48b7cc 73%);
+  margin-bottom: 12px;
+}
+.rd-heading p {
+  max-width: 66ch;
+}
+.rd-actions .rd-cta,
+.rd-public .rd-cta {
+  background: linear-gradient(115deg, #1a48df, #2e65ec);
+  box-shadow:
+    0 6px 16px -5px #2556e975,
+    inset 0 1px #ffffff3d;
+}
+.rd-actions .rd-cta:hover,
+.rd-public .rd-cta:hover {
+  background: #143ec6;
+}
+.rd-main :is(.rounded-2xl, .rounded-3xl).bg-white,
+.rd-queue,
+.rd-settings-links,
+.rd-invite,
+.rd-stats button,
+.rd-public main > section.bg-white {
+  box-shadow: var(--rd-shadow);
+}
+.rd-filter,
+.rd-more header,
+.rd-guide header {
+  background: linear-gradient(110deg, #fff, #f2f7ff);
+}
+.rd-invite {
+  background:
+    url('/desk/rings.svg') 100% 46% / 360px no-repeat,
+    linear-gradient(106deg, #fff, #e2edff);
+}
+.rd-stats button {
+  --tone: #2968ed;
+}
+.rd-stats button:nth-child(1) {
+  --tone: #f36550;
+}
+.rd-stats button:nth-child(2) {
+  --tone: #ffac30;
+}
+.rd-stats button:nth-child(4) {
+  --tone: #13ba8a;
+}
+.rd-stats button:not([aria-pressed='true']) {
+  background:
+    radial-gradient(ellipse at 100% 0, color-mix(in srgb, var(--tone) 13%, white), transparent 73%),
+    white;
+}
+.rd-stats button[aria-pressed='true'] {
+  box-shadow:
+    inset 0 0 0 1px var(--rd-blue),
+    var(--rd-shadow);
+}
+.rd-stats button:hover {
+  box-shadow: 0 8px 20px #1a41891c;
+}
+.rd-settings-links button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1px #c2d5fb;
+}
+.rd-settings-links :is(a, button) svg {
+  color: #2358df;
+}
+.rd-directory-tabs [role='tablist'],
+.rd-service-tabs,
+.rd-period > div {
+  background: #e6edfa;
+}
+.rd-workspace
+  .rd-main
+  :is(input:not([type='checkbox'], [type='radio']), textarea, select):focus-visible {
+  outline: 3px solid #a4c4ff;
+  outline-offset: 1px;
+}
+.rd-workspace[data-page='import'] .rd-main .border-dashed {
+  background-image: linear-gradient(128deg, #edf4ff70, transparent);
+}
+.rd-workspace[data-page='templates'] .rd-main textarea {
+  line-height: 1.65;
+}
+.rd-access,
+.rd-message > section {
+  padding: clamp(22px, 5vw, 40px);
+  background: white;
+  border-radius: 24px;
+  box-shadow: var(--rd-shadow);
+  border: 1px solid var(--rd-line);
+}
+.rd-access {
+  width: min(92%, 510px);
+  margin: 15vh auto;
+}
+.rd-entry,
+.rd-message {
+  min-height: 100dvh;
+  background: var(--rd-harbour), var(--rd-orbits), var(--rd-wash);
+}
+.rd-message {
+  display: grid;
+  place-items: center;
+  padding: 32px 16px 120px;
+}
+.rd-message > section {
+  width: min(100%, 480px);
+}
+.rd-message h1 {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.05em;
+  margin-block: 20px 10px;
+}
+.rd-message p {
+  color: var(--rd-muted);
+  margin-bottom: 24px;
+}
+.rd-entry > div {
+  max-width: 480px;
+}
+.rd-entry .bg-white {
+  box-shadow: var(--rd-shadow);
+}
+.rd-public {
+  background: var(--rd-orbits), linear-gradient(#f9fcff 0, #e4eeff 310px, var(--rd-paper) 700px);
+}
+.rd-public-head nav a[aria-current] {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 7px;
+  text-decoration-thickness: 2px;
+}
+.rd-public-head nav {
+  gap: clamp(14px, 1.7vw, 26px);
+}
+.rd-public footer {
+  background: var(--rd-night);
+}
+.rd-public:is(.rd-privacy, .rd-terms) main {
+  padding-top: 24px;
+}
+.rd-public:is(.rd-privacy, .rd-terms) main > section {
+  margin-top: 24px;
+  scroll-margin-top: 24px;
+  border-radius: 22px;
+}
+.rd-public main > section:target {
+  outline: 3px solid #739dfe;
+}
+.rd-topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.rd-topics a {
+  background: white;
+  font-size: 0.9rem;
+  font-weight: 700;
+  border: 1px solid #ccd9ef;
+  padding: 9px 16px;
+  border-radius: 24px;
+  color: #214fc6;
+}
+.rd-topics a:hover {
+  border-color: var(--rd-blue);
+}
+.rd-tag-visit {
+  background:
+    radial-gradient(ellipse at top right, #c9ebfa, transparent 58%), linear-gradient(#e6edff, #f6f9ff);
+}
+.rd-tag-visit > section {
+  box-shadow: var(--rd-shadow);
+}
+@media (max-width: 1000px) {
+  .rd-public-head nav {
+    gap: 0;
+  }
+}
+@media (max-width: 650px) {
+  .rd-stage {
+    background:
+      url('/desk/rings.svg') right -90px top 0 / 330px auto no-repeat,
+      linear-gradient(200deg, var(--sky), transparent 280px);
+  }
+  .rd-stage .rd-heading {
+    padding-bottom: 18px;
+  }
+  .rd-stage .rd-heading h1::before {
+    display: none;
+  }
+  .rd-phone-head .rd-guide-link svg {
+    display: none;
+  }
+  .rd-entry {
+    padding-bottom: 120px;
+  }
+  .rd-finder {
+    margin-top: 3dvh;
+  }
+}
+@media (max-width: 385px) {
+  .rd-phone-head {
+    gap: 1px;
+    padding-inline: 10px;
+  }
+  .rd-phone-head > a span {
+    font-size: 0.97rem;
+  }
+  .rd-phone-head .rd-guide-link {
+    font-size: 0.8rem;
+    padding-inline: 9px;
+  }
+}
+@media (max-width: 340px) {
+  .rd-phone-head > a span {
+    display: none;
+  }
+}
+.rd-revenue {
+  background:
+    url('/desk/rings.svg') right -95px bottom 38% / 400px auto no-repeat,
+    linear-gradient(124deg, #133593, #1e57da);
+}
+.rd-cycle {
+  border-radius: 22px;
+  padding: clamp(16px, 2vw, 26px);
+  background: var(--rd-orbits), linear-gradient(135deg, #e0eaff, #e4f5ff);
+}
+.rd-cycle h2 {
+  font-weight: 700;
+  font-size: 1.25rem;
+  margin: 0 0 14px;
+}
+.rd-cycle > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr));
+  gap: 12px;
+}
+.rd-cycle a {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  color: var(--rd-muted);
+  background: #ffffffee;
+  font-size: 0.95rem;
+  padding: 18px;
+  border: 1px solid var(--rd-line);
+  border-radius: 16px;
+}
+.rd-cycle a:hover {
+  border-color: var(--rd-blue);
+  box-shadow: var(--rd-shadow);
+}
+.rd-cycle b {
+  color: var(--rd-ink);
+  font-size: 1.06rem;
+}
+.rd-cycle span {
+  margin-top: auto;
+  color: #1846cf;
+  font-weight: 700;
+}
+.rd-workspace .ops.help {
+  font-family: inherit;
+}
+.rd-workspace .ops.help .panel {
+  border-radius: 20px;
+  box-shadow: var(--rd-shadow);
+}
