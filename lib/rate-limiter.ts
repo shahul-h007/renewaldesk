@@ -47,18 +47,15 @@ async function checkUpstashRedis(
 ): Promise<RateLimitResult | null> {
   try {
     const prefixedKey = `rd_rate:${key}`;
-    // Upstash pipeline: INCR then EXPIRE if 1
-    const res = await fetch(`${url.replace(/\/$/, '')}/pipeline`, {
+    // Atomically increment and initialize expiry only for a new counter.
+    const script = "local n = redis.call('INCR', KEYS[1]); if n == 1 or redis.call('TTL', KEYS[1]) < 0 then redis.call('EXPIRE', KEYS[1], ARGV[1]); end; return {n, redis.call('TTL', KEYS[1])}";
+    const res = await fetch(url.replace(/\/$/, ''), {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify([
-        ['INCR', prefixedKey],
-        ['EXPIRE', prefixedKey, windowSeconds],
-        ['TTL', prefixedKey],
-      ]),
+      body: JSON.stringify(['EVAL', script, 1, prefixedKey, windowSeconds]),
       cache: 'no-store',
     });
 
@@ -68,8 +65,9 @@ async function checkUpstashRedis(
     }
 
     const json = await res.json();
-    const count = Number(json?.[0]?.result ?? 1);
-    const ttl = Number(json?.[2]?.result ?? windowSeconds);
+    const count = Number(json?.result?.[0]);
+    const ttl = Number(json?.result?.[1]);
+    if (!Number.isSafeInteger(count) || count < 1 || !Number.isSafeInteger(ttl) || ttl < 0) return null;
     const resetAt = Date.now() + ttl * 1000;
 
     return {

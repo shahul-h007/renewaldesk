@@ -1,5 +1,3 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import assert from 'node:assert';
 import { createClient } from '@supabase/supabase-js';
 import {
@@ -8,22 +6,10 @@ import {
   CATEGORY_PRESETS,
 } from '../lib/catalog-presets';
 
-// Load .env.local into process.env
-const envPath = path.resolve(process.cwd(), '.env.local');
-const envContent = fs.readFileSync(envPath, 'utf8');
-for (const line of envContent.split('\n')) {
-  const trimmed = line.trim();
-  if (!trimmed || trimmed.startsWith('#')) continue;
-  const idx = trimmed.indexOf('=');
-  if (idx !== -1) {
-    const key = trimmed.slice(0, idx).trim();
-    const val = trimmed.slice(idx + 1).trim();
-    process.env[key] = val;
-  }
-}
-
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+// Live integration tests require explicit opt-in and disposable database credentials.
+const runIntegration = process.env.RUN_DB_INTEGRATION_TESTS === '1';
+const supabaseUrl = process.env.TEST_SUPABASE_URL;
+const supabaseAnonKey = process.env.TEST_SUPABASE_ANON_KEY;
 
 async function runAuditTests() {
   console.log('================================================================');
@@ -114,6 +100,13 @@ async function runAuditTests() {
   // =====================================================================
   // SUITE 2: Live Supabase Settings Persistence & Tenant Isolation
   // =====================================================================
+  if (!runIntegration) {
+    console.log('SKIPPED: live tenant isolation (set RUN_DB_INTEGRATION_TESTS=1 with disposable database credentials)');
+    return;
+  }
+  if (!supabaseUrl || !supabaseAnonKey) {
+    throw new Error('TEST_SUPABASE_URL and TEST_SUPABASE_ANON_KEY are required for integration tests');
+  }
   console.log('\n--- SUITE 2: Live Supabase Settings Persistence & Tenant Isolation ---');
   console.log(`Target URL: ${supabaseUrl}`);
 
